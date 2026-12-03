@@ -1,0 +1,18 @@
+{
+  "id": "485372fe-f802-4851-b88f-10183723e158",
+  "email": "contract-0a27cb8f-4179-4165-8b7a-77872afd6785@test.dev",
+  "hasPassword": true,
+  "displayName": "Kontrak",
+  "avatarUrl": "/api/avatars/3a9258de-a211-4062-b7eb-a927b6ae11b2",
+  "language": "id",
+  "dietaryPreferences": [],
+  "allergies": [
+    "udang"
+  ],
+  "dislikedIngredients": [],
+  "notifications": {
+    "expiryEnabled": true,
+    "expiryDaysBefore": 3,
+    "mealPlanEnabled": false
+  }
+}

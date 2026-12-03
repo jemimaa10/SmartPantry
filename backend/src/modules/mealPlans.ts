@@ -1,11 +1,15 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { addDays, formatDate, parseDate, today, weekStartOf } from '../lib/dates';
-import { notFound } from '../lib/errors';
+import { AppError, notFound } from '../lib/errors';
 import { prisma } from '../lib/prisma';
 import { currentUser, requireAuth } from '../middleware/auth';
 import { parseBody, parseQuery } from '../middleware/validate';
+import { convertUnit, roundQuantity } from '../lib/units';
+import { ingredientsMatch } from '../services/matching';
 import { loadRecipe } from '../services/recipeStore';
+import { pantrySnapshot } from './pantry';
+import { addItemsToList, listWithItems, targetList, type ShoppingItemInput } from './shoppingLists';
 
 export const mealPlansRouter = Router();
 mealPlansRouter.use(requireAuth);
@@ -95,4 +99,46 @@ mealPlansRouter.delete('/:id', async (req, res) => {
   });
   if (result.count === 0) throw notFound('Rencana makan');
   res.status(204).end();
+});
+
+/**
+ * Adds every required ingredient the week's meals need and the pantry lacks to a
+ * shopping list, scaled to each meal's servings and summed across recipes.
+ */
+mealPlansRouter.post('/shopping-list', async (req, res) => {
+  const userId = currentUser(req);
+  const body = parseBody(z.object({ weekStart: z.iso.date(), listId: z.uuid().optional() }), req);
+  const items = await prisma.mealPlanItem.findMany({
+    where: { mealPlan: { userId, weekStart: weekStartOf(parseDate(body.weekStart)) } },
+    include: { recipe: { include: { ingredients: { orderBy: { position: 'asc' } } } } },
+    orderBy: [{ date: 'asc' }, { mealType: 'asc' }],
+  });
+  if (items.length === 0) throw new AppError(400, 'EMPTY_PLAN', 'Belum ada menu di minggu ini.');
+
+  const { pantry } = await pantrySnapshot(userId);
+  const needed = new Map<string, ShoppingItemInput & { quantity: number | null }>();
+  for (const item of items) {
+    const scale = item.servings && item.recipe.servings ? item.servings / item.recipe.servings : 1;
+    for (const ingredient of item.recipe.ingredients) {
+      if (!ingredient.isRequired || pantry.some((p) => ingredientsMatch(p, ingredient.name))) continue;
+      const name = ingredient.displayName ?? ingredient.name;
+      const quantity = ingredient.quantity === null ? null : ingredient.quantity * scale;
+      const known = needed.get(name.toLowerCase());
+      if (!known) {
+        needed.set(name.toLowerCase(), { name, quantity, unit: ingredient.unit, recipeKey: item.recipe.key });
+      } else if (known.quantity !== null && quantity !== null) {
+        known.quantity += convertUnit(quantity, ingredient.unit, known.unit) ?? 0;
+      }
+    }
+  }
+
+  const list = await targetList(userId, body.listId);
+  const added =
+    needed.size === 0
+      ? 0
+      : await addItemsToList(
+          list.id,
+          [...needed.values()].map((i) => ({ ...i, quantity: i.quantity ? roundQuantity(i.quantity) || null : null })),
+        );
+  res.json({ added, list: await listWithItems(list.id) });
 });

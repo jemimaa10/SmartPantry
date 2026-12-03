@@ -2,7 +2,7 @@ package com.example.mts.ui.auth
 
 import android.app.Application
 import android.content.Context
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,11 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -42,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -67,7 +66,6 @@ import com.example.mts.data.toAppFailure
 import com.example.mts.ui.common.BackBar
 import com.example.mts.ui.common.BaseVm
 import com.example.mts.ui.common.CollectMessages
-import com.example.mts.ui.theme.Leaf
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -140,12 +138,12 @@ class AuthVm(app: Application) : BaseVm(app) {
 @Composable
 private fun Brand() {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(76.dp).background(Leaf, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Eco, null, tint = Color.White, modifier = Modifier.size(40.dp))
-        }
+        Image(
+            painterResource(R.drawable.logo_tastie),
+            contentDescription = stringResource(R.string.app_name),
+            modifier = Modifier.size(140.dp),
+        )
         Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
-        Spacer(Modifier.height(4.dp))
         Text(
             stringResource(R.string.tagline),
             textAlign = TextAlign.Center,

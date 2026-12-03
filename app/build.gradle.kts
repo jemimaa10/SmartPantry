@@ -19,7 +19,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.mts"
+        applicationId = "com.tastie.app"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
@@ -35,9 +35,33 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleClientId\"")
     }
 
+    // Release signing comes from local.properties so the keystore and its passwords stay out of git:
+    //   smartpantry.keystore=C:/path/to/release.jks
+    //   smartpantry.keystorePassword=...  smartpantry.keyAlias=...  smartpantry.keyPassword=...
+    val keystore = localProperties.getProperty("smartpantry.keystore")
+    if (keystore != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = localProperties.getProperty("smartpantry.keystorePassword")
+                keyAlias = localProperties.getProperty("smartpantry.keyAlias")
+                keyPassword = localProperties.getProperty("smartpantry.keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Release talks to the deployed backend, which must be HTTPS: cleartext is only allowed in debug.
+            val releaseApiBaseUrl = localProperties.getProperty("smartpantry.releaseApiBaseUrl")
+                ?: localProperties.getProperty("smartpantry.apiBaseUrl", "http://10.0.2.2:4000/")
+            if (!releaseApiBaseUrl.startsWith("https://")) {
+                logger.warn("smartpantry.releaseApiBaseUrl is not HTTPS; a release build will not reach $releaseApiBaseUrl")
+            }
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrl\"")
+            if (keystore != null) signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -51,6 +75,10 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    // Lists Indonesian (default) and English for the system's per-app language setting.
+    androidResources {
+        generateLocaleConfig = true
     }
 }
 
@@ -82,8 +110,13 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)
     implementation(libs.google.id)
+    implementation(libs.play.code.scanner)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }

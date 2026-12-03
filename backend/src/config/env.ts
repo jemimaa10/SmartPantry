@@ -11,6 +11,8 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   CORS_ORIGINS: z.string().default(''),
   LOG_LEVEL: z.string().default('info'),
+  // Proxy hops in front of the app (1 on most hosts). Rate limits then see real client IPs.
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   DATABASE_URL: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
@@ -25,7 +27,7 @@ const schema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: optional,
   SMTP_PASS: optional,
-  SMTP_FROM: z.string().default('SmartPantry AI <no-reply@example.com>'),
+  SMTP_FROM: z.string().default('Tastie <no-reply@example.com>'),
 });
 
 const parsed = schema.safeParse(process.env);

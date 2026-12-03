@@ -568,3 +568,194 @@ describe('favorites, shopping lists and meal plans', () => {
     expect((await request(app).get('/api/meal-plans?weekStart=2030-07-05').set(headers)).body.items).toHaveLength(0);
   });
 });
+
+describe('connected flows', () => {
+  it('suggests pantry deductions for a cooked recipe and applies them', async () => {
+    const { accessToken } = await registerUser();
+    const headers = authed(accessToken);
+    await request(app)
+      .post('/api/pantry/bulk')
+      .set(headers)
+      .send({ items: [{ name: 'telur', quantity: 5, unit: 'butir' }, { name: 'tomat', quantity: 2, unit: 'buah' }, { name: 'gula' }] })
+      .expect(201);
+
+    // The recipe serves 2; cooking for 4 doubles every amount.
+    const usage = await request(app)
+      .get('/api/pantry/usage?recipeKey=spoonacular-716429&servings=4')
+      .set(headers)
+      .expect(200);
+    const byName = (n: string) => usage.body.find((u: { item: { nameEn: string } }) => u.item.nameEn === n);
+    expect(usage.body).toHaveLength(2);
+    expect(byName('egg')).toMatchObject({ amount: 4, usesAll: false });
+    expect(byName('tomato')).toMatchObject({ amount: 2, usesAll: true });
+
+    const consumed = await request(app)
+      .post('/api/pantry/consume')
+      .set(headers)
+      .send({ items: [{ id: byName('egg').item.id, amount: 4 }, { id: byName('tomato').item.id, amount: 2 }] })
+      .expect(200);
+    expect(consumed.body).toEqual({ updated: 1, removed: 1 });
+
+    const pantry = (await request(app).get('/api/pantry').set(headers)).body;
+    expect(pantry.map((p: { nameEn: string }) => p.nameEn).sort()).toEqual(['egg', 'sugar']);
+    expect(pantry.find((p: { nameEn: string }) => p.nameEn === 'egg').quantity).toBe(1);
+  });
+
+  it('only consumes items the caller owns', async () => {
+    const owner = await registerUser('owner');
+    const intruder = await registerUser('intruder');
+    const [item] = (
+      await request(app).post('/api/pantry/bulk').set(authed(owner.accessToken)).send({ items: [{ name: 'telur', quantity: 3 }] })
+    ).body;
+    const res = await request(app)
+      .post('/api/pantry/consume')
+      .set(authed(intruder.accessToken))
+      .send({ items: [{ id: item.id, amount: null }] })
+      .expect(200);
+    expect(res.body).toEqual({ updated: 0, removed: 0 });
+    expect((await request(app).get('/api/pantry').set(authed(owner.accessToken))).body).toHaveLength(1);
+  });
+
+  it('moves bought shopping items into the pantry', async () => {
+    const { accessToken } = await registerUser();
+    const headers = authed(accessToken);
+    const [list] = (await request(app).get('/api/shopping-lists').set(headers)).body;
+    const filled = await request(app)
+      .post(`/api/shopping-lists/${list.id}/items`)
+      .set(headers)
+      .send({ items: [{ name: 'Beras', quantity: 2, unit: 'kg' }, { name: 'Garam' }] })
+      .expect(201);
+    const rice = filled.body.items.find((i: { name: string }) => i.name === 'Beras');
+
+    const moved = await request(app)
+      .post(`/api/shopping-lists/${list.id}/move-to-pantry`)
+      .set(headers)
+      .send({ itemIds: [rice.id] })
+      .expect(200);
+    expect(moved.body.moved).toBe(1);
+    expect(moved.body.list.items.map((i: { name: string }) => i.name)).toEqual(['Garam']);
+
+    const [pantryItem] = (await request(app).get('/api/pantry').set(headers)).body;
+    expect(pantryItem).toMatchObject({ nameEn: 'rice', quantity: 2, unit: 'kg' });
+  });
+
+  it("builds a shopping list from the week's meals, skipping what the pantry has", async () => {
+    const { accessToken } = await registerUser();
+    const headers = authed(accessToken);
+    await request(app)
+      .post('/api/meal-plans/shopping-list')
+      .set(headers)
+      .send({ weekStart: '2030-07-01' })
+      .expect(400);
+
+    await request(app).post('/api/pantry').set(headers).send({ name: 'ayam' }).expect(201);
+    await request(app)
+      .post('/api/meal-plans')
+      .set(headers)
+      .send({ recipeKey: 'mealdb-52772', date: '2030-07-03', mealType: 'DINNER' })
+      .expect(201);
+
+    const res = await request(app)
+      .post('/api/meal-plans/shopping-list')
+      .set(headers)
+      .send({ weekStart: '2030-07-01' })
+      .expect(200);
+    expect(res.body.added).toBe(1);
+    expect(res.body.list.items.map((i: { name: string }) => i.name.toLowerCase())).toEqual(['soy sauce']);
+
+    const again = await request(app)
+      .post('/api/meal-plans/shopping-list')
+      .set(headers)
+      .send({ weekStart: '2030-07-01' })
+      .expect(200);
+    expect(again.body.added).toBe(0);
+  });
+});
+
+describe('account management', () => {
+  it('changes the password and ends old sessions', async () => {
+    const user = await registerUser();
+    const headers = authed(user.accessToken);
+    await request(app)
+      .put('/api/users/password')
+      .set(headers)
+      .send({ currentPassword: 'wrong-password', newPassword: 'newpassword123' })
+      .expect(403);
+
+    const res = await request(app)
+      .put('/api/users/password')
+      .set(headers)
+      .send({ currentPassword: user.password, newPassword: 'newpassword123' })
+      .expect(200);
+    expect(res.body.refreshToken).toBeTruthy();
+
+    await request(app).post('/api/auth/refresh').send({ refreshToken: user.refreshToken }).expect(401);
+    await request(app).post('/api/auth/login').send({ email: user.email, password: user.password }).expect(401);
+    await request(app).post('/api/auth/login').send({ email: user.email, password: 'newpassword123' }).expect(200);
+  });
+
+  it('deletes the account only with the right password', async () => {
+    const user = await registerUser();
+    const headers = authed(user.accessToken);
+    await request(app).post('/api/pantry').set(headers).send({ name: 'bahan rahasia buatan sendiri', categorySlug: 'other' }).expect(201);
+    await request(app).delete('/api/users/me').set(headers).send({ password: 'wrong-password' }).expect(403);
+    await request(app).delete('/api/users/me').set(headers).send({ password: user.password }).expect(204);
+
+    await request(app).post('/api/auth/login').send({ email: user.email, password: user.password }).expect(401);
+    expect(await prisma.user.findUnique({ where: { email: user.email } })).toBeNull();
+  });
+
+  it('uploads, serves and removes a profile photo', async () => {
+    const { accessToken } = await registerUser();
+    const headers = authed(accessToken);
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      'base64',
+    );
+    await request(app)
+      .post('/api/users/me/avatar')
+      .set(headers)
+      .attach('image', Buffer.from('not an image'), 'a.txt')
+      .expect(415);
+
+    const me = await request(app).post('/api/users/me/avatar').set(headers).attach('image', png, 'a.png').expect(201);
+    expect(me.body.avatarUrl).toMatch(/^\/api\/avatars\/[0-9a-f-]{36}$/);
+
+    const photo = await request(app).get(me.body.avatarUrl).expect(200);
+    expect(photo.headers['content-type']).toBe('image/png');
+    expect(Buffer.compare(photo.body as Buffer, png)).toBe(0);
+
+    const cleared = await request(app).delete('/api/users/me/avatar').set(headers).expect(200);
+    expect(cleared.body.avatarUrl).toBeNull();
+    await request(app).get(me.body.avatarUrl).expect(404);
+  });
+});
+
+describe('barcode lookup', () => {
+  it('finds a product and the catalog ingredient it is', async () => {
+    upstream = (url) => {
+      if (!url.includes('openfoodfacts.org')) throw new Error(`Unexpected call: ${url}`);
+      if (url.includes('/0000000000000.json')) return json({ status: 0 }, 404);
+      return json({
+        status: 1,
+        product: {
+          product_name: 'Kecap Manis Cap Contoh',
+          brands: 'Contoh, Lainnya',
+          product_quantity: '600',
+          product_quantity_unit: 'ml',
+          categories_tags: ['en:condiments', 'en:sauces', 'en:soy-sauces'],
+        },
+      });
+    };
+    const { accessToken } = await registerUser();
+    const headers = authed(accessToken);
+
+    const res = await request(app).get('/api/ingredients/barcode/8991234567890').set(headers).expect(200);
+    expect(res.body).toMatchObject({ name: 'Kecap Manis Cap Contoh', brand: 'Contoh', quantity: 600, unit: 'ml' });
+    expect(res.body.ingredient?.nameEn).toBeTruthy();
+    expect(res.body.candidates).toBeUndefined();
+
+    await request(app).get('/api/ingredients/barcode/0000000000000').set(headers).expect(404);
+    await request(app).get('/api/ingredients/barcode/abc').set(headers).expect(400);
+  });
+});

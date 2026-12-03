@@ -1,0 +1,48 @@
+{
+  "added": 2,
+  "list": {
+    "id": "f48b18fb-217f-4f6a-b660-d78705e3e1dd",
+    "userId": "485372fe-f802-4851-b88f-10183723e158",
+    "name": "Daftar Belanja",
+    "createdAt": "2026-12-03T06:06:57.556Z",
+    "updatedAt": "2026-12-03T06:06:57.556Z",
+    "items": [
+      {
+        "id": "ec8da827-453e-4b38-87dc-067109f6129c",
+        "listId": "f48b18fb-217f-4f6a-b660-d78705e3e1dd",
+        "name": "chicken",
+        "quantity": 500,
+        "unit": "g",
+        "category": "Daging & Unggas",
+        "isPurchased": false,
+        "recipeKey": "mealdb-52772",
+        "createdAt": "2026-12-03T06:06:57.905Z",
+        "updatedAt": "2026-12-03T06:06:57.905Z"
+      },
+      {
+        "id": "d676e54e-c1dc-4602-bb93-366c6d1e66f4",
+        "listId": "f48b18fb-217f-4f6a-b660-d78705e3e1dd",
+        "name": "soy sauce",
+        "quantity": 0.75,
+        "unit": "cup",
+        "category": "Saus & Minyak",
+        "isPurchased": false,
+        "recipeKey": "mealdb-52772",
+        "createdAt": "2026-12-03T06:06:57.905Z",
+        "updatedAt": "2026-12-03T06:06:57.905Z"
+      },
+      {
+        "id": "b2205c07-3165-49a0-bdb7-76ac06c68e15",
+        "listId": "f48b18fb-217f-4f6a-b660-d78705e3e1dd",
+        "name": "Beras",
+        "quantity": null,
+        "unit": "kg",
+        "category": "Beras & Biji-bijian",
+        "isPurchased": true,
+        "recipeKey": null,
+        "createdAt": "2026-12-03T06:06:57.838Z",
+        "updatedAt": "2026-12-03T06:06:57.860Z"
+      }
+    ]
+  }
+}

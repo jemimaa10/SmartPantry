@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { ingredientSearchText } from '../data/catalog';
+import { cache } from '../lib/cache';
 import { AppError, notFound } from '../lib/errors';
 import { prisma } from '../lib/prisma';
+import { lookupCatalog } from '../services/normalizer';
+import { lookupProduct } from '../services/openFoodFacts';
 import { currentUser, requireAuth } from '../middleware/auth';
 import { parseBody, parseQuery } from '../middleware/validate';
 
@@ -37,6 +40,36 @@ ingredientsRouter.get('/', async (req, res) => {
     take: limit,
   });
   res.json(ingredients);
+});
+
+const BARCODE_TTL_MS = 7 * 86_400_000;
+
+/** First catalog entry any candidate name maps to, trying singular forms too. */
+function catalogMatch(candidates: string[]): string | undefined {
+  for (const candidate of candidates) {
+    const forms = [candidate, candidate.replace(/es$/i, ''), candidate.replace(/s$/i, '')];
+    for (const form of forms) {
+      const english = lookupCatalog(form);
+      if (english) return english;
+    }
+  }
+  return undefined;
+}
+
+/** Product details for a scanned barcode, with the catalog ingredient it most likely is. */
+ingredientsRouter.get('/barcode/:code', async (req, res) => {
+  const code = req.params.code;
+  if (!/^\d{8,14}$/.test(code)) throw new AppError(400, 'INVALID_BARCODE', 'Kode barcode tidak valid.');
+  const product = await cache.getOrSet(`barcode:${code}`, BARCODE_TTL_MS, () => lookupProduct(code));
+  if (!product) {
+    throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Produk tidak ditemukan. Isi nama bahan secara manual.');
+  }
+  const english = catalogMatch(product.candidates);
+  const ingredient = english
+    ? await prisma.ingredient.findFirst({ where: { nameEn: english, createdById: null }, include: withCategory })
+    : null;
+  const { candidates: _candidates, ...details } = product;
+  res.json({ ...details, ingredient });
 });
 
 const ingredientBody = z.object({

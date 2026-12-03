@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -37,12 +40,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mts.R
+import com.example.mts.data.MoveToPantryRequest
 import com.example.mts.data.ShoppingItem
 import com.example.mts.data.ShoppingItemInput
 import com.example.mts.data.ShoppingItemsRequest
@@ -102,6 +107,12 @@ class ShoppingVm(app: Application) : BaseVm(app) {
         load()
     }
 
+    fun moveToPantry(list: ShoppingList, items: List<ShoppingItem>, done: (Int) -> String) = act {
+        val result = api.moveToPantry(list.id, MoveToPantryRequest(items.map { it.id }))
+        state.value = Load.Ready((state.value as? Load.Ready)?.value.orEmpty().map { if (it.id == list.id) result.list else it })
+        messages.emit(done(result.moved))
+    }
+
     fun deleteList(list: ShoppingList) = act {
         api.deleteShoppingList(list.id)
         load()
@@ -121,6 +132,8 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingVm = viewModel()) {
     var newItem by remember { mutableStateOf("") }
     val lists = (state as? Load.Ready)?.value.orEmpty()
     val list = lists.firstOrNull { it.id == selectedId } ?: lists.firstOrNull()
+    val resources = LocalContext.current.resources
+    val movedMessage = { count: Int -> resources.getQuantityString(R.plurals.moved_to_pantry, count, count) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -177,7 +190,16 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingVm = viewModel()) {
                             }
                         }
                         if (purchased.isNotEmpty()) {
-                            item { Text(stringResource(R.string.purchased), style = MaterialTheme.typography.titleSmall) }
+                            item {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(R.string.purchased), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                                    TextButton(onClick = { vm.moveToPantry(list, purchased, movedMessage) }) {
+                                        Icon(Icons.Filled.Inventory2, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(stringResource(R.string.move_to_pantry))
+                                    }
+                                }
+                            }
                             items(purchased, key = { it.id }) { item ->
                                 ItemRow(item, { vm.togglePurchased(list, item) }, { editing = item }, { vm.deleteItem(list, item) })
                             }

@@ -6,6 +6,7 @@ import { prisma } from '../lib/prisma';
 import { currentUser, requireAuth } from '../middleware/auth';
 import { parseBody } from '../middleware/validate';
 import { lookupCatalog } from '../services/normalizer';
+import { addItem } from './pantry';
 
 export const shoppingListsRouter = Router();
 shoppingListsRouter.use(requireAuth);
@@ -41,7 +42,7 @@ async function categoriesFor(names: string[]): Promise<Map<string, string>> {
   }));
 }
 
-async function ownedList(id: string, userId: string) {
+export async function ownedList(id: string, userId: string) {
   const list = await prisma.shoppingList.findFirst({ where: { id, userId } });
   if (!list) throw notFound('Daftar belanja');
   return list;
@@ -88,12 +89,23 @@ shoppingListsRouter.delete('/:id', async (req, res) => {
   res.status(204).end();
 });
 
-/** Adds items, skipping names already waiting to be bought on this list. */
-shoppingListsRouter.post('/:id/items', async (req, res) => {
-  const list = await ownedList(req.params.id, currentUser(req));
-  const { items } = parseBody(z.object({ items: z.array(itemFields).min(1).max(100) }), req);
+export const listWithItems = (id: string) => prisma.shoppingList.findUniqueOrThrow({ where: { id }, include });
+
+/** The list a feature should write to: the one asked for, else the user's first, created if none. */
+export async function targetList(userId: string, listId?: string) {
+  if (listId) return ownedList(listId, userId);
+  return (
+    (await prisma.shoppingList.findFirst({ where: { userId }, orderBy: { createdAt: 'asc' } })) ??
+    prisma.shoppingList.create({ data: { userId, name: 'Daftar Belanja' } })
+  );
+}
+
+export type ShoppingItemInput = z.output<typeof itemFields>;
+
+/** Adds items, skipping names already waiting to be bought on this list. Returns how many were added. */
+export async function addItemsToList(listId: string, items: ShoppingItemInput[]): Promise<number> {
   const pending = await prisma.shoppingListItem.findMany({
-    where: { listId: list.id, isPurchased: false },
+    where: { listId, isPurchased: false },
     select: { name: true },
   });
   const seen = new Set(pending.map((i) => i.name.toLowerCase()));
@@ -108,10 +120,30 @@ shoppingListsRouter.post('/:id/items', async (req, res) => {
     data: fresh.map((i) => ({
       ...i,
       category: i.category ?? categories.get(i.name) ?? OTHER_CATEGORY,
-      listId: list.id,
+      listId,
     })),
   });
-  res.status(201).json(await prisma.shoppingList.findUniqueOrThrow({ where: { id: list.id }, include }));
+  return fresh.length;
+}
+
+shoppingListsRouter.post('/:id/items', async (req, res) => {
+  const list = await ownedList(req.params.id, currentUser(req));
+  const { items } = parseBody(z.object({ items: z.array(itemFields).min(1).max(100) }), req);
+  await addItemsToList(list.id, items);
+  res.status(201).json(await listWithItems(list.id));
+});
+
+/** Moves bought items into the pantry and off the list. */
+shoppingListsRouter.post('/:id/move-to-pantry', async (req, res) => {
+  const userId = currentUser(req);
+  const list = await ownedList(req.params.id, userId);
+  const { itemIds } = parseBody(z.object({ itemIds: z.array(z.uuid()).min(1).max(100) }), req);
+  const items = await prisma.shoppingListItem.findMany({ where: { listId: list.id, id: { in: itemIds } } });
+  for (const item of items) {
+    await addItem(userId, { name: item.name, quantity: item.quantity ?? undefined, unit: item.unit ?? undefined });
+  }
+  await prisma.shoppingListItem.deleteMany({ where: { id: { in: items.map((i) => i.id) } } });
+  res.json({ moved: items.length, list: await listWithItems(list.id) });
 });
 
 shoppingListsRouter.put('/:id/items/:itemId', async (req, res) => {

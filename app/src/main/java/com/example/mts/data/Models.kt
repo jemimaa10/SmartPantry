@@ -296,3 +296,35 @@ data class ApiErrorBody(val error: ApiErrorDetail? = null)
 
 @Serializable
 data class ApiErrorDetail(val code: String = "", val message: String = "")
+
+@Serializable
+data class PantryUsage(
+    val item: PantryItem,
+    val ingredient: String,
+    val amount: Double? = null,
+    val usesAll: Boolean = false,
+)
+
+@Serializable data class ConsumeItem(val id: String, val amount: Double?)
+@Serializable data class ConsumeRequest(val items: List<ConsumeItem>)
+@Serializable data class ConsumeResult(val updated: Int = 0, val removed: Int = 0)
+
+@Serializable data class MoveToPantryRequest(val itemIds: List<String>)
+@Serializable data class MoveToPantryResult(val moved: Int = 0, val list: ShoppingList)
+
+@Serializable data class WeekShoppingRequest(val weekStart: String, val listId: String? = null)
+@Serializable data class WeekShoppingResult(val added: Int = 0, val list: ShoppingList)
+
+@Serializable data class ChangePasswordRequest(val currentPassword: String? = null, val newPassword: String)
+@Serializable data class DeleteAccountRequest(val password: String? = null, val confirmEmail: String? = null)
+
+@Serializable
+data class BarcodeProduct(
+    val code: String,
+    val name: String,
+    val brand: String? = null,
+    val quantity: Double? = null,
+    val unit: String? = null,
+    val imageUrl: String? = null,
+    val ingredient: CatalogIngredient? = null,
+)

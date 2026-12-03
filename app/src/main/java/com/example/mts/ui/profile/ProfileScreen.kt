@@ -2,10 +2,16 @@ package com.example.mts.ui.profile
 
 import android.Manifest
 import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,12 +32,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -49,16 +59,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.example.mts.R
+import com.example.mts.data.ChangePasswordRequest
+import com.example.mts.data.DeleteAccountRequest
 import com.example.mts.data.NotificationPrefs
 import com.example.mts.data.RefreshRequest
 import com.example.mts.data.UpdatePreferences
 import com.example.mts.data.UpdateProfile
 import com.example.mts.data.UserMe
+import com.example.mts.data.mediaUrl
 import com.example.mts.ui.common.BackBar
 import com.example.mts.ui.common.BaseVm
 import com.example.mts.ui.common.CollectMessages
@@ -70,8 +86,14 @@ import com.example.mts.ui.common.OnResume
 import com.example.mts.ui.common.ScreenTitle
 import com.example.mts.ui.common.SoftCard
 import com.example.mts.ui.common.TagEditor
+import com.example.mts.ui.common.jpegPart
+import com.example.mts.ui.common.prepareImage
 import com.example.mts.ui.theme.Leaf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
+
+private const val AVATAR_EDGE = 512
 
 class ProfileVm(app: Application) : BaseVm(app) {
     val state = MutableStateFlow<Load<UserMe>>(Load.Loading)
@@ -89,6 +111,29 @@ class ProfileVm(app: Application) : BaseVm(app) {
         saved.value = true
     }
 
+    fun uploadAvatar(uri: Uri) = act {
+        val bytes = withContext(Dispatchers.IO) { prepareImage(getApplication(), uri, maxEdge = AVATAR_EDGE) }
+        state.value = Load.Ready(api.uploadAvatar(jpegPart(bytes)))
+    }
+
+    fun removeAvatar() = act {
+        state.value = Load.Ready(api.removeAvatar())
+    }
+
+    /** Saves the new session the server returns; every other session has ended. */
+    fun changePassword(current: String?, new: String, done: String) = act {
+        pantryApp.tokens.save(api.changePassword(ChangePasswordRequest(current, new)))
+        load()
+        messages.emit(done)
+        saved.value = true
+    }
+
+    /** Clearing the tokens returns the app to the sign-in screen. */
+    fun deleteAccount(password: String?, confirmEmail: String?) = act {
+        api.deleteAccount(DeleteAccountRequest(password, confirmEmail))
+        pantryApp.tokens.clear()
+    }
+
     fun logout() = act {
         val tokens = pantryApp.tokens
         // The local session ends even if the server cannot be reached.
@@ -104,11 +149,16 @@ fun ProfileScreen(
     onShopping: () -> Unit,
     onHistory: () -> Unit,
     onExpiry: () -> Unit,
+    onAccount: () -> Unit,
     vm: ProfileVm = viewModel(),
 ) {
     CollectMessages(vm)
     OnResume { vm.load() }
     val state by vm.state.collectAsState()
+    val context = LocalContext.current
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) vm.uploadAvatar(uri)
+    }
     var editingName by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
 
@@ -122,16 +172,29 @@ fun ProfileScreen(
                 Spacer(Modifier.height(16.dp))
                 SoftCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (me.avatarUrl != null) {
-                            AsyncImage(me.avatarUrl, null, Modifier.size(56.dp).clip(CircleShape))
-                        } else {
-                            Box(Modifier.size(56.dp).background(Leaf, CircleShape), contentAlignment = Alignment.Center) {
-                                Text(
-                                    me.displayName.take(1).uppercase(),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = androidx.compose.ui.graphics.Color.White,
-                                )
+                        val choosePhoto = stringResource(R.string.change_photo)
+                        Box(
+                            Modifier.size(56.dp).clickable(onClickLabel = choosePhoto) {
+                                pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                        ) {
+                            if (me.avatarUrl != null) {
+                                AsyncImage(mediaUrl(me.avatarUrl), choosePhoto, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+                            } else {
+                                Box(Modifier.fillMaxSize().background(Leaf, CircleShape), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        me.displayName.take(1).uppercase(),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = Color.White,
+                                    )
+                                }
                             }
+                            Icon(
+                                Icons.Filled.PhotoCamera,
+                                null,
+                                tint = Color.White,
+                                modifier = Modifier.align(Alignment.BottomEnd).size(20.dp).background(Leaf, CircleShape).padding(3.dp),
+                            )
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
@@ -147,6 +210,8 @@ fun ProfileScreen(
                 MenuRow(Icons.Filled.ShoppingCart, stringResource(R.string.shopping_list), onShopping)
                 MenuRow(Icons.Filled.NotificationsActive, stringResource(R.string.expiry_tracker), onExpiry)
                 MenuRow(Icons.Filled.History, stringResource(R.string.scan_history), onHistory)
+                MenuRow(Icons.Filled.ManageAccounts, stringResource(R.string.account_security), onAccount)
+                MenuRow(Icons.Filled.Language, stringResource(R.string.language), { openLanguageSettings(context) })
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 MenuRow(Icons.AutoMirrored.Filled.Logout, stringResource(R.string.logout), { confirmLogout = true })
             }
@@ -183,6 +248,16 @@ fun ProfileScreen(
             }
         }
     }
+}
+
+/** Android 13+ has a per-app language page; older versions only offer the system language. */
+private fun openLanguageSettings(context: Context) {
+    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    } else {
+        Intent(Settings.ACTION_LOCALE_SETTINGS)
+    }
+    runCatching { context.startActivity(intent) }
 }
 
 @Composable

@@ -10,6 +10,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -20,6 +25,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +42,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,6 +60,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.mts.MainActivity
 import com.example.mts.R
 import com.example.mts.SmartPantryApp
 import com.example.mts.ui.auth.ForgotScreen
@@ -67,6 +78,7 @@ import com.example.mts.ui.pantry.IngredientFormScreen
 import com.example.mts.ui.pantry.PantryScreen
 import com.example.mts.ui.planner.MealPickerScreen
 import com.example.mts.ui.planner.PlannerScreen
+import com.example.mts.ui.profile.AccountScreen
 import com.example.mts.ui.profile.PreferencesScreen
 import com.example.mts.ui.profile.ProfileScreen
 import com.example.mts.ui.recipe.CookingScreen
@@ -76,6 +88,7 @@ import com.example.mts.ui.shopping.ShoppingScreen
 import com.example.mts.ui.theme.Leaf
 import com.example.mts.ui.theme.LeafSoft
 import com.example.mts.work.ReminderWorker
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private object Route {
     const val HOME = "home"
@@ -103,18 +116,26 @@ private fun NavHostController.switchTab(target: String) = navigate(target) {
 }
 
 @Composable
-fun SmartPantryRoot() {
+fun SmartPantryRoot(openTarget: MutableStateFlow<String?>) {
     val app = LocalContext.current.applicationContext as SmartPantryApp
     val signedIn by app.tokens.isSignedIn.collectAsState(initial = null)
+    val offline by app.connectivity.isOffline.collectAsState()
     val snackbar = remember { SnackbarHostState() }
 
     CompositionLocalProvider(LocalSnackbar provides snackbar) {
         // Screens lay out their own insets, so the snackbar floats above them.
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            when (signedIn) {
-                null -> LoadingState()
-                false -> AuthFlow()
-                true -> MainFlow()
+            Column(Modifier.fillMaxSize()) {
+                val showBanner = offline && signedIn == true
+                if (showBanner) OfflineBanner()
+                // The banner already sits under the status bar, so screens below must not pad for it again.
+                Box(Modifier.weight(1f).then(if (showBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
+                    when (signedIn) {
+                        null -> LoadingState()
+                        false -> AuthFlow()
+                        true -> MainFlow(openTarget)
+                    }
+                }
             }
             SnackbarHost(
                 snackbar,
@@ -137,18 +158,46 @@ private fun AuthFlow() {
 }
 
 @Composable
-private fun MainFlow() {
+private fun OfflineBanner(modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.inverseSurface).statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.CloudOff, null, tint = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            stringResource(R.string.offline_banner),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.inverseOnSurface,
+        )
+    }
+}
+
+@Composable
+private fun MainFlow(openTarget: MutableStateFlow<String?>) {
     val context = LocalContext.current
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val requestNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val target by openTarget.collectAsState()
 
     LaunchedEffect(Unit) {
         ReminderWorker.schedule(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    // Opened from a reminder: go straight to the screen it is about.
+    LaunchedEffect(target) {
+        when (target) {
+            MainActivity.OPEN_EXPIRY -> nav.navigate("expiry") { launchSingleTop = true }
+            MainActivity.OPEN_PLANNER -> nav.switchTab(Route.PLANNER)
+            else -> return@LaunchedEffect
+        }
+        openTarget.value = null
     }
 
     Scaffold(
@@ -231,8 +280,10 @@ private fun MainFlow() {
                         onShopping = { nav.navigate("shopping") },
                         onHistory = { nav.navigate("history") },
                         onExpiry = { nav.navigate("expiry") },
+                        onAccount = { nav.navigate("account") },
                     )
                 }
+                composable("account") { AccountScreen(onBack = { nav.popBackStack() }) }
                 composable("scan") {
                     ScanScreen(
                         onBack = { nav.popBackStack() },
@@ -253,11 +304,17 @@ private fun MainFlow() {
                     "recipe/{key}",
                     arguments = listOf(navArgument("key") { type = NavType.StringType }),
                 ) {
-                    RecipeScreen(onBack = { nav.popBackStack() }, onCook = { nav.navigate("cook/$it") })
+                    RecipeScreen(
+                        onBack = { nav.popBackStack() },
+                        onCook = { key, servings -> nav.navigate("cook/$key?servings=$servings") },
+                    )
                 }
                 composable(
-                    "cook/{key}",
-                    arguments = listOf(navArgument("key") { type = NavType.StringType }),
+                    "cook/{key}?servings={servings}",
+                    arguments = listOf(
+                        navArgument("key") { type = NavType.StringType },
+                        navArgument("servings") { type = NavType.IntType; defaultValue = 0 },
+                    ),
                 ) { CookingScreen(onExit = { nav.popBackStack() }) }
                 composable("favorites") { FavoritesScreen(onBack = { nav.popBackStack() }, onRecipe = openRecipe) }
                 composable("shopping") { ShoppingScreen(onBack = { nav.popBackStack() }) }

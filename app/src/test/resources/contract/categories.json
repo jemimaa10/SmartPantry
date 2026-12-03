@@ -5,8 +5,8 @@
     "nameId": "Susu & Telur",
     "nameEn": "Dairy & Eggs",
     "sortOrder": 0,
-    "createdAt": "2026-10-30T05:21:04.360Z",
-    "updatedAt": "2026-10-30T05:21:04.360Z"
+    "createdAt": "2026-10-30T09:00:43.183Z",
+    "updatedAt": "2026-10-30T09:00:43.183Z"
   },
   {
     "id": 2,
@@ -14,8 +14,8 @@
     "nameId": "Daging & Unggas",
     "nameEn": "Meat & Poultry",
     "sortOrder": 1,
-    "createdAt": "2026-10-30T05:21:04.367Z",
-    "updatedAt": "2026-10-30T05:21:04.367Z"
+    "createdAt": "2026-10-30T09:00:43.202Z",
+    "updatedAt": "2026-10-30T09:00:43.202Z"
   },
   {
     "id": 3,
@@ -23,8 +23,8 @@
     "nameId": "Ikan & Seafood",
     "nameEn": "Seafood",
     "sortOrder": 2,
-    "createdAt": "2026-10-30T05:21:04.372Z",
-    "updatedAt": "2026-10-30T05:21:04.372Z"
+    "createdAt": "2026-10-30T09:00:43.204Z",
+    "updatedAt": "2026-10-30T09:00:43.204Z"
   },
   {
     "id": 4,
@@ -32,8 +32,8 @@
     "nameId": "Sayuran",
     "nameEn": "Vegetables",
     "sortOrder": 3,
-    "createdAt": "2026-10-30T05:21:04.377Z",
-    "updatedAt": "2026-10-30T05:21:04.377Z"
+    "createdAt": "2026-10-30T09:00:43.207Z",
+    "updatedAt": "2026-10-30T09:00:43.207Z"
   },
   {
     "id": 5,
@@ -41,8 +41,8 @@
     "nameId": "Buah",
     "nameEn": "Fruits",
     "sortOrder": 4,
-    "createdAt": "2026-10-30T05:21:04.381Z",
-    "updatedAt": "2026-10-30T05:21:04.381Z"
+    "createdAt": "2026-10-30T09:00:43.209Z",
+    "updatedAt": "2026-10-30T09:00:43.209Z"
   },
   {
     "id": 6,
@@ -50,8 +50,8 @@
     "nameId": "Bumbu & Rempah",
     "nameEn": "Spices & Herbs",
     "sortOrder": 5,
-    "createdAt": "2026-10-30T05:21:04.385Z",
-    "updatedAt": "2026-10-30T05:21:04.385Z"
+    "createdAt": "2026-10-30T09:00:43.213Z",
+    "updatedAt": "2026-10-30T09:00:43.213Z"
   },
   {
     "id": 7,
@@ -59,8 +59,8 @@
     "nameId": "Beras & Biji-bijian",
     "nameEn": "Grains & Pasta",
     "sortOrder": 6,
-    "createdAt": "2026-10-30T05:21:04.390Z",
-    "updatedAt": "2026-10-30T05:21:04.390Z"
+    "createdAt": "2026-10-30T09:00:43.215Z",
+    "updatedAt": "2026-10-30T09:00:43.215Z"
   },
   {
     "id": 8,
@@ -68,8 +68,8 @@
     "nameId": "Tahu, Tempe & Kacang",
     "nameEn": "Plant Protein",
     "sortOrder": 7,
-    "createdAt": "2026-10-30T05:21:04.393Z",
-    "updatedAt": "2026-10-30T05:21:04.393Z"
+    "createdAt": "2026-10-30T09:00:43.218Z",
+    "updatedAt": "2026-10-30T09:00:43.218Z"
   },
   {
     "id": 9,
@@ -77,8 +77,8 @@
     "nameId": "Saus & Minyak",
     "nameEn": "Sauces & Oils",
     "sortOrder": 8,
-    "createdAt": "2026-10-30T05:21:04.396Z",
-    "updatedAt": "2026-10-30T05:21:04.396Z"
+    "createdAt": "2026-10-30T09:00:43.220Z",
+    "updatedAt": "2026-10-30T09:00:43.220Z"
   },
   {
     "id": 10,
@@ -86,7 +86,7 @@
     "nameId": "Lainnya",
     "nameEn": "Other",
     "sortOrder": 9,
-    "createdAt": "2026-10-30T05:21:04.399Z",
-    "updatedAt": "2026-10-30T05:21:04.399Z"
+    "createdAt": "2026-10-30T09:00:43.223Z",
+    "updatedAt": "2026-10-30T09:00:43.223Z"
   }
 ]

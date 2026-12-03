@@ -82,6 +82,12 @@ function upstream(url: string): Response {
       ],
     });
   }
+  if (url.includes('openfoodfacts.org')) {
+    return json({
+      status: 1,
+      product: { product_name: 'Beras Contoh', brands: 'Contoh', product_quantity: 5, product_quantity_unit: 'kg', categories_tags: ['en:rices'] },
+    });
+  }
   if (url.includes('/complexSearch')) return json({ results: [spoonRecipe] });
   if (url.includes('/information')) return json(spoonRecipe);
   if (url.includes('/filter.php')) return json({ meals: [{ idMeal: '52772' }] });
@@ -168,8 +174,40 @@ describe('Android contract fixtures', () => {
       (await request(app).post('/api/meal-plans').set(headers).send({ recipeKey: 'mealdb-52772', date: '2030-07-03', mealType: 'DINNER' }).expect(201)).body,
     );
     save('meal_week', await get('/api/meal-plans?weekStart=2030-07-01'));
+    save(
+      'week_shopping',
+      (await request(app).post('/api/meal-plans/shopping-list').set(headers).send({ weekStart: '2030-07-01' }).expect(200)).body,
+    );
+    save(
+      'moved_to_pantry',
+      (await request(app).post(`/api/shopping-lists/${lists[0].id}/move-to-pantry`).set(headers).send({ itemIds: [added.body.items[0].id] }).expect(200)).body,
+    );
+    const usage = await get('/api/pantry/usage?recipeKey=spoonacular-1001&servings=4');
+    save('pantry_usage', usage);
+    save(
+      'consume',
+      (await request(app).post('/api/pantry/consume').set(headers).send({ items: [{ id: usage[0].item.id, amount: null }] }).expect(200)).body,
+    );
+    save('barcode', await get('/api/ingredients/barcode/8990000000001'));
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      'base64',
+    );
+    save('avatar', (await request(app).post('/api/users/me/avatar').set(headers).attach('image', png, 'a.png').expect(201)).body);
+    const changed = await request(app)
+      .put('/api/users/password')
+      .set(headers)
+      .send({ currentPassword: 'password123', newPassword: 'password456' })
+      .expect(200);
+    save('password_session', changed.body);
 
     const error = await request(app).post('/api/auth/login').send({ email, password: 'wrong-password' }).expect(401);
+    const wrongPassword = await request(app)
+      .delete('/api/users/me')
+      .set({ Authorization: `Bearer ${changed.body.accessToken}` })
+      .send({ password: 'wrong-password' })
+      .expect(403);
+    save('delete_error', wrongPassword.body);
     save('error', error.body);
     expect(error.body.error.code).toBe('UNAUTHORIZED');
   });

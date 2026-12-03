@@ -6,7 +6,10 @@ import { AppError, notFound } from '../lib/errors';
 import { prisma } from '../lib/prisma';
 import { currentUser, requireAuth } from '../middleware/auth';
 import { parseBody, parseQuery } from '../middleware/validate';
+import { convertUnit, roundQuantity } from '../lib/units';
+import { ingredientsMatch } from '../services/matching';
 import { normalizeIngredients } from '../services/normalizer';
+import { loadRecipe } from '../services/recipeStore';
 
 export const pantryRouter = Router();
 pantryRouter.use(requireAuth);
@@ -107,7 +110,9 @@ const createItem = z
   })
   .refine((v) => v.ingredientId || v.name, { message: 'Isi nama bahan.' });
 
-async function addItem(userId: string, input: z.output<typeof createItem>) {
+export type PantryItemInput = z.output<typeof createItem>;
+
+export async function addItem(userId: string, input: PantryItemInput) {
   const ingredient = input.ingredientId
     ? await prisma.ingredient.findFirst({
         where: { id: input.ingredientId, OR: [{ createdById: null }, { createdById: userId }] },
@@ -196,6 +201,75 @@ pantryRouter.post('/bulk', async (req, res) => {
   const saved = [];
   for (const item of items) saved.push(present(await addItem(userId, item), soonDays));
   res.status(201).json(saved);
+});
+
+/**
+ * Pairs a recipe's ingredients with the pantry items they would use up. `amount`
+ * is in the pantry item's own unit, or null when the units cannot be compared.
+ */
+pantryRouter.get('/usage', async (req, res) => {
+  const userId = currentUser(req);
+  const { recipeKey, servings } = parseQuery(
+    z.object({
+      recipeKey: z.string().min(1).max(80),
+      servings: z.coerce.number().int().positive().max(50).optional(),
+    }),
+    req,
+  );
+  const recipe = await loadRecipe(recipeKey, userId);
+  const scale = servings && recipe.servings ? servings / recipe.servings : 1;
+  const [rows, soonDays] = await Promise.all([loadRows(userId), soonDaysFor(userId)]);
+  const claimed = new Set<string>();
+  const usage = [];
+
+  for (const ingredient of recipe.ingredients) {
+    const row = rows.find((r) => !claimed.has(r.id) && ingredientsMatch(r.ingredient.nameEn, ingredient.name));
+    if (!row) continue;
+    claimed.add(row.id);
+    const converted =
+      ingredient.quantity !== null && row.quantity !== null
+        ? convertUnit(ingredient.quantity * scale, ingredient.unit, row.unit)
+        : null;
+    const amount = converted === null ? null : roundQuantity(converted);
+    usage.push({
+      item: present(row, soonDays),
+      ingredient: ingredient.displayName ?? ingredient.name,
+      amount,
+      usesAll: amount !== null && row.quantity !== null && amount >= row.quantity,
+    });
+  }
+  res.json(usage);
+});
+
+/** Subtracts used amounts; a null amount, or one that uses everything, removes the item. */
+pantryRouter.post('/consume', async (req, res) => {
+  const userId = currentUser(req);
+  const { items } = parseBody(
+    z.object({
+      items: z
+        .array(z.object({ id: z.uuid(), amount: z.number().positive().max(1_000_000).nullable() }))
+        .min(1)
+        .max(100),
+    }),
+    req,
+  );
+  let updated = 0;
+  let removed = 0;
+  await prisma.$transaction(async (tx) => {
+    for (const { id, amount } of items) {
+      const row = await tx.pantryItem.findFirst({ where: { id, userId } });
+      if (!row) continue;
+      const left = amount === null || row.quantity === null ? 0 : roundQuantity(row.quantity - amount);
+      if (left <= 0) {
+        await tx.pantryItem.delete({ where: { id: row.id } });
+        removed += 1;
+      } else {
+        await tx.pantryItem.update({ where: { id: row.id }, data: { quantity: left } });
+        updated += 1;
+      }
+    }
+  });
+  res.json({ updated, removed });
 });
 
 pantryRouter.put('/:id', async (req, res) => {

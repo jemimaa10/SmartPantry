@@ -1,23 +1,29 @@
 package com.example.mts.ui.pantry
 
 import android.app.Application
+import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,6 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -36,8 +43,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -45,6 +54,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mts.R
+import com.example.mts.data.BarcodeProduct
 import com.example.mts.data.CatalogIngredient
 import com.example.mts.data.Category
 import com.example.mts.data.PantryInput
@@ -55,12 +65,16 @@ import com.example.mts.ui.common.ChipRow
 import com.example.mts.ui.common.CollectMessages
 import com.example.mts.ui.common.Load
 import com.example.mts.ui.common.LoadingState
+import com.example.mts.ui.common.LocalSnackbar
 import com.example.mts.ui.common.SelectChip
 import com.example.mts.ui.common.SoftCard
 import com.example.mts.ui.common.formatDateLabel
 import com.example.mts.ui.common.formatQuantity
 import com.example.mts.ui.common.isoToMillis
 import com.example.mts.ui.common.millisToIso
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,6 +88,8 @@ class IngredientFormVm(app: Application, handle: SavedStateHandle) : BaseVm(app)
     val categories = MutableStateFlow<List<Category>>(emptyList())
     val suggestions = MutableStateFlow<List<CatalogIngredient>>(emptyList())
     val saved = MutableStateFlow(false)
+    val scanned = MutableStateFlow<BarcodeProduct?>(null)
+    val lookingUp = MutableStateFlow(false)
     private var searchJob: Job? = null
 
     init {
@@ -91,6 +107,19 @@ class IngredientFormVm(app: Application, handle: SavedStateHandle) : BaseVm(app)
             delay(250)
             runCatching { api.ingredients(query.trim()) }.onSuccess { suggestions.value = it }
         }
+    }
+
+    fun lookupBarcode(code: String) = act {
+        lookingUp.value = true
+        try {
+            scanned.value = api.barcode(code)
+        } finally {
+            lookingUp.value = false
+        }
+    }
+
+    fun scanHandled() {
+        scanned.value = null
     }
 
     fun clearSuggestions() {
@@ -116,6 +145,19 @@ class IngredientFormVm(app: Application, handle: SavedStateHandle) : BaseVm(app)
         }
         saved.value = true
     }
+}
+
+/**
+ * Opens Google's code scanner, which runs in Play services and needs no camera
+ * permission here. Retail codes only, since those are what Open Food Facts knows.
+ */
+private fun scanBarcode(context: Context, onCode: (String) -> Unit, onUnavailable: () -> Unit) {
+    val options = GmsBarcodeScannerOptions.Builder()
+        .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E)
+        .build()
+    GmsBarcodeScanning.getClient(context, options).startScan()
+        .addOnSuccessListener { barcode -> barcode.rawValue?.let(onCode) }
+        .addOnFailureListener { onUnavailable() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -148,6 +190,12 @@ fun IngredientFormScreen(onDone: () -> Unit, vm: IngredientFormVm = viewModel())
 private fun Form(item: PantryItem?, vm: IngredientFormVm, padding: PaddingValues) {
     val categories by vm.categories.collectAsState()
     val suggestions by vm.suggestions.collectAsState()
+    val scanned by vm.scanned.collectAsState()
+    val lookingUp by vm.lookingUp.collectAsState()
+    val context = LocalContext.current
+    val scannerUnavailable = stringResource(R.string.barcode_unavailable)
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(item?.name.orEmpty()) }
     var ingredientId by remember { mutableStateOf(item?.ingredientId) }
     var category by remember { mutableStateOf(item?.category?.slug) }
@@ -160,10 +208,43 @@ private fun Form(item: PantryItem?, vm: IngredientFormVm, padding: PaddingValues
     val quantityValue = quantity.replace(',', '.').toDoubleOrNull()
     val quantityInvalid = quantity.isNotBlank() && (quantityValue == null || quantityValue <= 0)
 
+    // Fill the form from a scanned product; the user can still edit everything.
+    LaunchedEffect(scanned) {
+        val product = scanned ?: return@LaunchedEffect
+        val match = product.ingredient
+        name = match?.nameId ?: product.name
+        ingredientId = match?.id
+        category = match?.category?.slug ?: category
+        product.quantity?.let { quantity = formatQuantity(it) }
+        unit = product.unit ?: match?.defaultUnit ?: unit
+        if (match != null) notes = listOfNotNull(product.name, product.brand).distinct().joinToString(" · ")
+        vm.clearSuggestions()
+        vm.scanHandled()
+    }
+
     Column(
         Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (item == null) {
+            OutlinedButton(
+                onClick = {
+                    scanBarcode(context, onCode = vm::lookupBarcode) {
+                        scope.launch { snackbar.showSnackbar(scannerUnavailable) }
+                    }
+                },
+                enabled = !lookingUp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (lookingUp) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Filled.QrCodeScanner, null, Modifier.size(18.dp))
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.scan_barcode))
+            }
+        }
         OutlinedTextField(
             value = name,
             onValueChange = {

@@ -1,0 +1,33 @@
+{
+  "code": "8990000000001",
+  "name": "Beras Contoh",
+  "brand": "Contoh",
+  "quantity": 5,
+  "unit": "kg",
+  "imageUrl": null,
+  "ingredient": {
+    "id": "e21c864e-e95d-4ad8-b405-96e405e84c0b",
+    "nameEn": "rice",
+    "nameId": "Beras",
+    "aliases": [
+      "nasi",
+      "nasi putih"
+    ],
+    "searchText": "rice beras nasi nasi putih",
+    "categoryId": 7,
+    "defaultUnit": "gram",
+    "createdById": null,
+    "scope": "global",
+    "createdAt": "2026-10-30T09:00:43.451Z",
+    "updatedAt": "2026-10-30T09:00:43.451Z",
+    "category": {
+      "id": 7,
+      "slug": "grains",
+      "nameId": "Beras & Biji-bijian",
+      "nameEn": "Grains & Pasta",
+      "sortOrder": 6,
+      "createdAt": "2026-10-30T09:00:43.215Z",
+      "updatedAt": "2026-10-30T09:00:43.215Z"
+    }
+  }
+}

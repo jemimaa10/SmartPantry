@@ -28,6 +28,7 @@ model User {
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   profile                 UserProfile?
+  avatar                  Avatar?
   pantryItems             PantryItem[]
   favorites               FavoriteRecipe[]
   collections             RecipeCollection[]
@@ -59,6 +60,19 @@ model UserProfile {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_profiles")
+}
+
+/// An uploaded profile photo, served publicly at /api/avatars/:id. A new upload gets a new id.
+model Avatar {
+  id        String   @id @default(uuid()) @db.Char(36)
+  userId    String   @unique @map("user_id") @db.Char(36)
+  mime      String   @db.VarChar(30)
+  data      Bytes    @db.MediumBlob
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("avatars")
 }
 
 model RefreshToken {

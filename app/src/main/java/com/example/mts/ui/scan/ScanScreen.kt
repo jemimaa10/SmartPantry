@@ -82,6 +82,7 @@ import com.example.mts.ui.common.CollectMessages
 import com.example.mts.ui.common.LoadingState
 import com.example.mts.ui.common.MatchPill
 import com.example.mts.ui.common.SoftCard
+import com.example.mts.ui.common.prepareImage
 import com.example.mts.ui.theme.Leaf
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -93,43 +94,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
-
-private const val MAX_IMAGE_EDGE = 1600
-private const val JPEG_QUALITY = 85
-
-/** Downscales and rotates upright so uploads stay small and within the server limit. */
-private fun prepareImage(context: Context, uri: Uri): ByteArray {
-    val resolver = context.contentResolver
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-
-    var sample = 1
-    while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_IMAGE_EDGE) sample *= 2
-    val bitmap = resolver.openInputStream(uri)?.use {
-        BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-    } ?: error("Unreadable image")
-
-    val orientation = resolver.openInputStream(uri)?.use {
-        ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-    } ?: ExifInterface.ORIENTATION_NORMAL
-    val degrees = when (orientation) {
-        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-        else -> 0f
-    }
-
-    val scale = minOf(1f, MAX_IMAGE_EDGE.toFloat() / max(bitmap.width, bitmap.height))
-    val matrix = Matrix().apply {
-        postScale(scale, scale)
-        postRotate(degrees)
-    }
-    val upright = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-    return ByteArrayOutputStream().use {
-        upright.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it)
-        it.toByteArray()
-    }
-}
 
 data class ReviewItem(val name: String, val confidence: Double?, val quantity: Double?, val unit: String?)
 

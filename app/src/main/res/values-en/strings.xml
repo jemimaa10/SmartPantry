@@ -1,0 +1,305 @@
+<resources>
+    <string name="tagline">Cook with what you already have at home</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_pantry">My Pantry</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_planner">Planner</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="retry">Try again</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="remove">Remove</string>
+    <string name="add">Add</string>
+    <string name="edit">Edit</string>
+    <string name="ok">OK</string>
+    <string name="done">Done</string>
+    <string name="all">All</string>
+    <string name="clear">Clear</string>
+    <string name="more">More</string>
+    <string name="selected">Selected</string>
+    <string name="saving">Saving…</string>
+    <string name="see_all">See all</string>
+    <string name="add_item_hint">Type, then tap Add</string>
+    <string name="name">Name</string>
+    <string name="quantity">Quantity</string>
+    <string name="unit">Unit</string>
+    <string name="category">Category</string>
+    <string name="notes">Notes</string>
+    <string name="skip">Skip</string>
+    <string name="error_offline">Can\'t reach the server. Check your connection.</string>
+    <string name="error_generic">Something went wrong. Try again.</string>
+    <string name="offline_banner">Offline · showing saved data</string>
+
+    <!-- Auth -->
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="toggle_password">Show or hide password</string>
+    <string name="login">Sign in</string>
+    <string name="register">Sign up</string>
+    <string name="logout">Sign out</string>
+    <string name="logout_confirm">Sign out of this account?</string>
+    <string name="no_account">No account yet? Sign up</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="forgot_title">Reset password</string>
+    <string name="forgot_body">Enter your account email. We\'ll send a code to reset your password.</string>
+    <string name="send_reset">Send code</string>
+    <string name="reset_body">Paste the code from the email and choose a new password.</string>
+    <string name="reset_code">Reset code</string>
+    <string name="new_password">New password</string>
+    <string name="save_password">Save password</string>
+    <string name="password_hint">At least 8 characters.</string>
+    <string name="continue_google">Continue with Google</string>
+    <string name="register_google">Sign up with Google</string>
+    <string name="google_not_configured">Google sign-in isn\'t set up yet.</string>
+    <string name="google_failed">Google sign-in failed. Try again.</string>
+
+    <!-- Home -->
+    <string name="home_hello">Hello,</string>
+    <string name="home_search_hint">Search recipes or ingredients…</string>
+    <string name="home_scan_title">What\'s in your kitchen today?</string>
+    <string name="home_scan_body">Snap your ingredients and let AI recognise them.</string>
+    <string name="scan_ingredients">Scan Ingredients</string>
+    <string name="manual">Manual</string>
+    <string name="home_pantry_count">%1$d ingredients in your pantry</string>
+    <string name="home_pantry_empty">Your pantry is empty</string>
+    <string name="home_use_soon">Use soon</string>
+    <string name="home_recommended">Recommended for you</string>
+    <string name="home_recent">Recently viewed</string>
+    <string name="home_no_recommendations">Add ingredients to your pantry to get recommendations.</string>
+    <string name="loading_recipes">Finding recipes…</string>
+    <string name="cat_chicken">Chicken</string>
+    <string name="cat_seafood">Seafood</string>
+    <string name="cat_vegetarian">Vegetarian</string>
+    <string name="cat_breakfast">Breakfast</string>
+    <string name="cat_dessert">Dessert</string>
+    <string name="cat_soup">Soup</string>
+
+    <!-- Pantry -->
+    <string name="pantry_hint">Long-press to select ingredients, then find recipes.</string>
+    <string name="search_ingredients">Search ingredients</string>
+    <string name="add_ingredient">Add ingredient</string>
+    <string name="edit_ingredient">Edit ingredient</string>
+    <string name="find_recipes_with">Find recipes (%1$d)</string>
+    <string name="pantry_empty_title">No ingredients yet</string>
+    <string name="pantry_empty_body">Scan or add ingredients to get started.</string>
+    <string name="delete_ingredient_title">Delete ingredient?</string>
+    <string name="delete_ingredient_body">%1$s will be removed from your pantry.</string>
+    <string name="ingredient_name">Ingredient name</string>
+    <string name="ingredient_name_hint">e.g. eggs, shallots</string>
+    <string name="expiry_date">Expiry date</string>
+    <string name="expiry_none">None</string>
+    <string name="expired">Expired</string>
+    <string name="expires_today">Expires today</string>
+    <string name="expires_soon">Expiring soon</string>
+    <string name="scan_barcode">Scan product barcode</string>
+    <string name="barcode_unavailable">The barcode scanner isn\'t available on this device.</string>
+
+    <!-- Scan -->
+    <string name="scan_analyzing">Analysing image…</string>
+    <string name="scan_unreadable">Couldn\'t read the image. Try another one.</string>
+    <string name="scan_tip">Lay ingredients out clearly, in good light.</string>
+    <string name="camera_permission">Allow the camera to photograph ingredients, or pick from your gallery.</string>
+    <string name="allow_camera">Allow camera</string>
+    <string name="from_gallery">Pick from gallery</string>
+    <string name="review_title">Check ingredients</string>
+    <string name="review_body">Fix wrong names, remove what you don\'t need, or add anything missed. Nothing is saved yet.</string>
+    <string name="add_missing_ingredient">Add a missed ingredient</string>
+    <string name="scan_again">Scan again</string>
+    <string name="save_to_pantry">Save to pantry</string>
+    <string name="saved_title">Saved to pantry</string>
+    <string name="saved_body">Want to see recipes you can make with these?</string>
+    <string name="find_recipes">Find recipes</string>
+
+    <!-- Discover -->
+    <string name="discover_hint">Search recipes, e.g. fried chicken</string>
+    <string name="ai_generator">AI Recipe Generator</string>
+    <string name="ai_generator_body">Create a recipe from any ingredients.</string>
+    <string name="try_it">Try it</string>
+    <string name="use_ingredients">Use ingredients</string>
+    <string name="availability">Ingredient availability</string>
+    <string name="mode_any">All recipes</string>
+    <string name="mode_few">Missing a few</string>
+    <string name="mode_available">Only what I have</string>
+    <string name="min_match">Minimum match: %1$d%%</string>
+    <string name="partial_results">Some recipe sources are having trouble, so results may be limited.</string>
+    <string name="no_recipes_title">No recipes found</string>
+    <string name="no_recipes_body">Change the filters or ask AI to create a recipe.</string>
+    <string name="sources_down_body">Recipe sources are unavailable right now. You can create a recipe with AI.</string>
+    <string name="generate_with_ai">Create with AI</string>
+    <string name="ai_notice">AI creates recipes from your ingredients, preferences and the allergies in your profile. Double-check before cooking.</string>
+    <string name="extra_ingredients">Extra ingredients</string>
+    <string name="extra_ingredients_hint">Separate with commas</string>
+    <string name="max_minutes">Max minutes</string>
+    <string name="ai_notes">Special requests (optional)</string>
+    <string name="generate_recipes">Create recipes</string>
+    <string name="generating">AI is writing your recipes…</string>
+    <string name="gen_cat_breakfast">Breakfast</string>
+    <string name="gen_cat_main">Main course</string>
+    <string name="gen_cat_snack">Snack</string>
+    <string name="gen_cat_soup">Soup</string>
+    <string name="gen_cat_dessert">Dessert</string>
+
+    <!-- Recipe -->
+    <string name="match_percent">%1$d%% match</string>
+    <string name="ai_generated">AI-made</string>
+    <string name="ai_disclaimer">This recipe was made by AI, not taken from a verified recipe database.</string>
+    <string name="all_ingredients_available">All ingredients available</string>
+    <string name="missing_count">Missing %1$d ingredients</string>
+    <string name="missing_list">Missing: %1$s</string>
+    <string name="minutes_short">%1$d min</string>
+    <string name="servings_short">%1$d servings</string>
+    <string name="difficulty_easy">Easy</string>
+    <string name="difficulty_medium">Medium</string>
+    <string name="difficulty_hard">Hard</string>
+    <string name="uses_expiring">Uses ingredients expiring soon</string>
+    <string name="plan_meal">Add to plan</string>
+    <string name="find_substitutes">Find substitutes</string>
+    <string name="ingredients">Ingredients</string>
+    <string name="servings">Servings</string>
+    <string name="decrease_servings">Fewer servings</string>
+    <string name="increase_servings">More servings</string>
+    <string name="add_missing_to_shopping">Add missing to shopping list</string>
+    <string name="instructions">Instructions</string>
+    <string name="no_instructions">This recipe source has no instructions.</string>
+    <string name="nutrition">Nutrition</string>
+    <string name="nutrition_unavailable">Nutrition information unavailable.</string>
+    <string name="nutrition_estimate">An estimate, not a verified value.</string>
+    <string name="nutrition_per_serving">Per serving.</string>
+    <string name="calories">Calories</string>
+    <string name="protein">Protein</string>
+    <string name="carbohydrates">Carbohydrates</string>
+    <string name="fat">Fat</string>
+    <string name="not_available_short">No data</string>
+    <string name="start_cooking">Start cooking</string>
+    <string name="save_favorite">Save to favourites</string>
+    <string name="remove_favorite">Remove from favourites</string>
+    <string name="favorite_added">Saved to favourites</string>
+    <string name="favorite_removed">Removed from favourites</string>
+    <string name="added_to_shopping">Added to shopping list</string>
+    <string name="added_to_plan">Added to meal plan</string>
+    <string name="available">Available</string>
+    <string name="not_available">Not available</string>
+    <string name="optional">Optional</string>
+    <string name="missing">Missing</string>
+    <string name="suit_good">Good match</string>
+    <string name="suit_ok">Usable, different result</string>
+    <string name="suit_bad">Not recommended</string>
+    <string name="add_to_plan">Add</string>
+    <string name="breakfast">Breakfast</string>
+    <string name="lunch">Lunch</string>
+    <string name="dinner">Dinner</string>
+
+    <!-- Cooking -->
+    <string name="step_of">Step %1$d of %2$d</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="finish">Finish</string>
+    <string name="timer_done">Time\'s up</string>
+    <string name="start_timer">Start timer</string>
+    <string name="pause_timer">Pause timer</string>
+    <string name="reset_timer">Reset timer</string>
+    <string name="timer_on_step">Step %1$d · %2$s</string>
+    <string name="timer_channel">Cooking timers</string>
+    <string name="timer_notification_title">Timer finished</string>
+    <string name="timer_notification_body">Step %1$d · %2$s</string>
+    <string name="pantry_update_title">Update your pantry?</string>
+    <string name="pantry_update_body">Tick the ingredients you used. They\'ll be reduced or removed from your pantry.</string>
+    <string name="update_pantry">Update</string>
+    <string name="pantry_updated">Pantry updated</string>
+    <string name="usage_amount">Use %1$s, %2$s left</string>
+    <string name="usage_all">Mark as used up</string>
+
+    <!-- Favorites -->
+    <string name="favorites">Favourite Recipes</string>
+    <string name="search_favorites">Search favourites</string>
+    <string name="new_collection">New collection</string>
+    <string name="favorites_empty_title">No favourites yet</string>
+    <string name="favorites_empty_body">Tap the heart on a recipe page to save it.</string>
+    <string name="move_to">Move to %1$s</string>
+    <string name="remove_from_collection">Remove from collection</string>
+
+    <!-- Shopping -->
+    <string name="shopping_list">Shopping List</string>
+    <string name="new_list">New list</string>
+    <string name="delete_list">Delete list</string>
+    <string name="delete_list_body">The list %1$s and everything on it will be deleted.</string>
+    <string name="shopping_empty_title">This list is empty</string>
+    <string name="shopping_empty_body">Add items, or send missing ingredients from a recipe page.</string>
+    <string name="purchased">Bought</string>
+    <string name="add_shopping_item">Add item</string>
+    <string name="edit_item">Edit item</string>
+    <string name="move_to_pantry">Move to pantry</string>
+    <plurals name="moved_to_pantry">
+        <item quantity="one">%1$d item moved to your pantry</item>
+        <item quantity="other">%1$d items moved to your pantry</item>
+    </plurals>
+
+    <!-- Planner -->
+    <string name="previous_week">Previous week</string>
+    <string name="next_week">Next week</string>
+    <string name="add_meal">Add</string>
+    <string name="replace_meal">Change recipe</string>
+    <string name="picker_empty">No recipes yet. Try searching above.</string>
+    <string name="week_shopping">Make this week\'s shopping list</string>
+    <string name="week_shopping_none">Everything for this week is already in your pantry or on your list.</string>
+    <plurals name="week_shopping_added">
+        <item quantity="one">%1$d ingredient added to your shopping list</item>
+        <item quantity="other">%1$d ingredients added to your shopping list</item>
+    </plurals>
+
+    <!-- Profile -->
+    <string name="preferences">Preferences &amp; notifications</string>
+    <string name="preferences_saved">Preferences saved</string>
+    <string name="edit_name">Edit name</string>
+    <string name="dietary_preferences">Dietary preferences</string>
+    <string name="allergies">Allergies</string>
+    <string name="allergy_notice">AI avoids these allergens, but always double-check recipe ingredients.</string>
+    <string name="disliked_ingredients">Disliked ingredients</string>
+    <string name="notifications">Notifications</string>
+    <string name="notify_expiry">Remind me about expiring ingredients</string>
+    <string name="notify_days_before">Remind me %1$d days before</string>
+    <string name="notify_meal_plan">Daily meal plan reminder</string>
+    <string name="change_photo">Change profile photo</string>
+    <string name="profile_photo">Profile photo</string>
+    <string name="remove_photo">Remove profile photo</string>
+    <string name="language">Language</string>
+    <string name="account_security">Account &amp; security</string>
+    <string name="change_password">Change password</string>
+    <string name="set_password">Create a password</string>
+    <string name="set_password_body">You sign in with Google. Create a password to also sign in with your email.</string>
+    <string name="current_password">Current password</string>
+    <string name="confirm_password">Repeat new password</string>
+    <string name="password_mismatch">Passwords don\'t match.</string>
+    <string name="password_changed">Password updated</string>
+    <string name="password_change_notice">After changing it, every other device will be signed out.</string>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_account_body">All your data (pantry, favourites, meal plans, shopping lists) will be permanently deleted and can\'t be recovered.</string>
+    <string name="delete_account_confirm_title">Delete account permanently?</string>
+    <string name="delete_account_confirm_password">Enter your password to confirm.</string>
+    <string name="delete_account_confirm_email">Type your account email (%1$s) to confirm.</string>
+    <string name="delete_permanently">Delete permanently</string>
+
+    <!-- Expiry and history -->
+    <string name="expiry_tracker">Expiry Tracker</string>
+    <string name="expiry_empty_title">All good</string>
+    <string name="expiry_empty_body">Nothing is about to expire.</string>
+    <string name="recipes_for_expiring">Find recipes for these</string>
+    <string name="expires_today_title">Expires today</string>
+    <string name="expires_soon_title">Expiring soon</string>
+    <string name="expired_title">Expired</string>
+    <string name="scan_history">Scan History</string>
+    <string name="history_empty_title">No history yet</string>
+    <string name="history_empty_body">Ingredient scans will show up here.</string>
+    <string name="history_no_items">No ingredients detected</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel">Pantry reminders</string>
+    <string name="notif_expiry_title">%1$d ingredients expiring soon</string>
+    <string name="notif_meal_title">Today\'s meal plan</string>
+</resources>

@@ -23,10 +23,12 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -51,6 +54,7 @@ import com.example.mts.data.MealPlanItem
 import com.example.mts.data.MealPlanRequest
 import com.example.mts.data.MealWeek
 import com.example.mts.data.RecipeSummary
+import com.example.mts.data.WeekShoppingRequest
 import com.example.mts.ui.common.BackBar
 import com.example.mts.ui.common.BaseVm
 import com.example.mts.ui.common.CollectMessages
@@ -82,6 +86,12 @@ class PlannerVm(app: Application) : BaseVm(app) {
         load()
     }
 
+    fun shopForWeek(added: (Int) -> String, nothingNeeded: String) = act {
+        val week = weekStart ?: return@act
+        val result = api.weekShopping(WeekShoppingRequest(week))
+        messages.emit(if (result.added == 0) nothingNeeded else added(result.added))
+    }
+
     fun remove(item: MealPlanItem) = act {
         api.removeMeal(item.id)
         load()
@@ -104,6 +114,8 @@ fun PlannerScreen(onPick: (String, String) -> Unit, onRecipe: (String) -> Unit, 
     CollectMessages(vm)
     OnResume { vm.load() }
     val state by vm.state.collectAsState()
+    val resources = LocalContext.current.resources
+    val nothingNeeded = stringResource(R.string.week_shopping_none)
 
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.size(12.dp))
@@ -125,6 +137,21 @@ fun PlannerScreen(onPick: (String, String) -> Unit, onRecipe: (String) -> Unit, 
                     )
                     IconButton(onClick = { vm.shiftWeek(7) }) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_week))
+                    }
+                }
+                if (week.items.isNotEmpty()) {
+                    OutlinedButton(
+                        onClick = {
+                            vm.shopForWeek(
+                                added = { resources.getQuantityString(R.plurals.week_shopping_added, it, it) },
+                                nothingNeeded = nothingNeeded,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                    ) {
+                        Icon(Icons.Filled.ShoppingCart, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.week_shopping))
                     }
                 }
                 val days = (0..6).map { addDays(week.weekStart, it) }

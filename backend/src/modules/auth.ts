@@ -20,12 +20,12 @@ import { parseBody } from '../middleware/validate';
 export const authRouter = Router();
 authRouter.use(authLimiter);
 
-const BCRYPT_ROUNDS = 12;
+export const BCRYPT_ROUNDS = 12;
 const RESET_TTL_MS = 30 * 60_000;
 const email = z.string().trim().toLowerCase().email('Format email tidak valid.').max(191);
-const password = z.string().min(8, 'Kata sandi minimal 8 karakter.').max(72, 'Kata sandi maksimal 72 karakter.');
+export const password = z.string().min(8, 'Kata sandi minimal 8 karakter.').max(72, 'Kata sandi maksimal 72 karakter.');
 
-async function issueSession(userId: string) {
+export async function issueSession(userId: string) {
   const { token, expiresAt } = signRefreshToken(userId);
   await prisma.refreshToken.create({ data: { userId, tokenHash: hashToken(token), expiresAt } });
   return { accessToken: signAccessToken(userId), refreshToken: token, expiresIn: env.JWT_ACCESS_TTL_SECONDS };
@@ -69,7 +69,20 @@ authRouter.post('/google', async (req, res) => {
   const client = new OAuth2Client(env.GOOGLE_CLIENT_ID);
   const ticket = await client
     .verifyIdToken({ idToken, audience: env.GOOGLE_CLIENT_ID })
-    .catch(() => {
+    .catch((err: unknown) => {
+      // The reason (wrong audience, expired, clock skew...) is what tells a setup mistake apart.
+      // `aud` is the client ID the app asked Google for; it is public, unlike the token itself.
+      const aud = (() => {
+        try {
+          return JSON.parse(Buffer.from(idToken.split('.')[1] ?? '', 'base64url').toString()).aud;
+        } catch {
+          return undefined;
+        }
+      })();
+      logger.warn(
+        { reason: err instanceof Error ? err.message : String(err), tokenAudience: aud, expectedAudience: env.GOOGLE_CLIENT_ID },
+        'Google ID token rejected',
+      );
       throw unauthorized('Token Google tidak valid.');
     });
   const payload = ticket.getPayload();
@@ -149,7 +162,7 @@ async function sendResetEmail(to: string, token: string): Promise<void> {
   await transport.sendMail({
     from: env.SMTP_FROM,
     to,
-    subject: 'Kode reset kata sandi SmartPantry AI',
+    subject: 'Kode reset kata sandi Tastie',
     text: `Tempel kode ini di aplikasi untuk mengatur ulang kata sandi. Berlaku 30 menit.\n\n${token}\n\nAbaikan email ini jika kamu tidak memintanya.`,
   });
 }

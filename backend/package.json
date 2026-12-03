@@ -2,7 +2,7 @@
   "name": "smartpantry-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "SmartPantry AI REST API",
+  "description": "Tastie REST API",
   "main": "dist/index.js",
   "engines": {
     "node": ">=20"

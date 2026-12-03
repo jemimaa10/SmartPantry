@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SmartPantry AI</string>
+    <string name="app_name">Tastie</string>
     <string name="tagline">Masak dari bahan yang sudah ada di rumah</string>
 
     <!-- Navigation -->
@@ -32,6 +32,10 @@
     <string name="unit">Satuan</string>
     <string name="category">Kategori</string>
     <string name="notes">Catatan</string>
+    <string name="skip">Lewati</string>
+    <string name="error_offline">Tidak dapat terhubung ke server. Periksa koneksi kamu.</string>
+    <string name="error_generic">Terjadi kesalahan. Coba lagi.</string>
+    <string name="offline_banner">Offline · menampilkan data tersimpan</string>
 
     <!-- Auth -->
     <string name="email">Email</string>
@@ -94,6 +98,8 @@
     <string name="expired">Kedaluwarsa</string>
     <string name="expires_today">Habis hari ini</string>
     <string name="expires_soon">Segera habis</string>
+    <string name="scan_barcode">Scan barcode produk</string>
+    <string name="barcode_unavailable">Pemindai barcode tidak tersedia di perangkat ini.</string>
 
     <!-- Scan -->
     <string name="scan_analyzing">Menganalisis gambar…</string>
@@ -199,6 +205,16 @@
     <string name="start_timer">Mulai timer</string>
     <string name="pause_timer">Jeda timer</string>
     <string name="reset_timer">Ulangi timer</string>
+    <string name="timer_on_step">Langkah %1$d · %2$s</string>
+    <string name="timer_channel">Timer memasak</string>
+    <string name="timer_notification_title">Timer selesai</string>
+    <string name="timer_notification_body">Langkah %1$d · %2$s</string>
+    <string name="pantry_update_title">Perbarui pantry?</string>
+    <string name="pantry_update_body">Centang bahan yang terpakai. Stoknya akan dikurangi atau dihapus dari pantry.</string>
+    <string name="update_pantry">Perbarui</string>
+    <string name="pantry_updated">Pantry diperbarui</string>
+    <string name="usage_amount">Pakai %1$s, sisa %2$s</string>
+    <string name="usage_all">Tandai habis</string>
 
     <!-- Favorites -->
     <string name="favorites">Resep Favorit</string>
@@ -219,6 +235,11 @@
     <string name="purchased">Sudah dibeli</string>
     <string name="add_shopping_item">Tambah item</string>
     <string name="edit_item">Ubah item</string>
+    <string name="move_to_pantry">Pindah ke pantry</string>
+    <plurals name="moved_to_pantry">
+        <item quantity="one">%1$d item masuk ke pantry</item>
+        <item quantity="other">%1$d item masuk ke pantry</item>
+    </plurals>
 
     <!-- Planner -->
     <string name="previous_week">Minggu sebelumnya</string>
@@ -226,6 +247,12 @@
     <string name="add_meal">Tambah</string>
     <string name="replace_meal">Ganti resep</string>
     <string name="picker_empty">Belum ada resep. Coba cari di atas.</string>
+    <string name="week_shopping">Buat daftar belanja minggu ini</string>
+    <string name="week_shopping_none">Semua bahan untuk minggu ini sudah ada atau sudah di daftar belanja.</string>
+    <plurals name="week_shopping_added">
+        <item quantity="one">%1$d bahan ditambahkan ke daftar belanja</item>
+        <item quantity="other">%1$d bahan ditambahkan ke daftar belanja</item>
+    </plurals>
 
     <!-- Profile -->
     <string name="preferences">Preferensi &amp; notifikasi</string>
@@ -239,6 +266,25 @@
     <string name="notify_expiry">Ingatkan bahan yang hampir kedaluwarsa</string>
     <string name="notify_days_before">Ingatkan %1$d hari sebelumnya</string>
     <string name="notify_meal_plan">Ingatkan rencana makan harian</string>
+    <string name="change_photo">Ganti foto profil</string>
+    <string name="profile_photo">Foto profil</string>
+    <string name="remove_photo">Hapus foto profil</string>
+    <string name="language">Bahasa</string>
+    <string name="account_security">Akun &amp; keamanan</string>
+    <string name="change_password">Ganti kata sandi</string>
+    <string name="set_password">Buat kata sandi</string>
+    <string name="set_password_body">Akunmu masuk lewat Google. Buat kata sandi agar bisa juga masuk dengan email.</string>
+    <string name="current_password">Kata sandi saat ini</string>
+    <string name="confirm_password">Ulangi kata sandi baru</string>
+    <string name="password_mismatch">Kata sandi tidak sama.</string>
+    <string name="password_changed">Kata sandi diperbarui</string>
+    <string name="password_change_notice">Setelah diganti, semua perangkat lain akan keluar otomatis.</string>
+    <string name="delete_account">Hapus akun</string>
+    <string name="delete_account_body">Semua data (pantry, favorit, rencana makan, daftar belanja) akan dihapus permanen dan tidak bisa dikembalikan.</string>
+    <string name="delete_account_confirm_title">Hapus akun permanen?</string>
+    <string name="delete_account_confirm_password">Masukkan kata sandi untuk konfirmasi.</string>
+    <string name="delete_account_confirm_email">Ketik email akunmu (%1$s) untuk konfirmasi.</string>
+    <string name="delete_permanently">Hapus permanen</string>
 
     <!-- Expiry and history -->
     <string name="expiry_tracker">Pelacak Kedaluwarsa</string>

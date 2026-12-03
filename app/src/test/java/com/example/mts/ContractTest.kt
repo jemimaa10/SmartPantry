@@ -1,6 +1,11 @@
 package com.example.mts
 
 import com.example.mts.data.ApiErrorBody
+import com.example.mts.data.BarcodeProduct
+import com.example.mts.data.ConsumeResult
+import com.example.mts.data.MoveToPantryResult
+import com.example.mts.data.PantryUsage
+import com.example.mts.data.WeekShoppingResult
 import com.example.mts.data.AppJson
 import com.example.mts.data.CatalogIngredient
 import com.example.mts.data.Category
@@ -139,5 +144,27 @@ class ContractTest {
         val week = fixture<MealWeek>("meal_week")
         assertEquals("2030-07-01", week.weekStart)
         assertEquals("mealdb-52772", week.items.single().recipe.key)
+    }
+
+    @Test
+    fun connectedFlows() {
+        val usage = fixture<List<PantryUsage>>("pantry_usage")
+        assertEquals(listOf("egg", "rice"), usage.map { it.item.nameEn })
+        assertNull(usage.first().amount)
+        assertEquals(1, fixture<ConsumeResult>("consume").removed)
+        assertTrue(fixture<WeekShoppingResult>("week_shopping").added > 0)
+        val moved = fixture<MoveToPantryResult>("moved_to_pantry")
+        assertEquals(1, moved.moved)
+        val product = fixture<BarcodeProduct>("barcode")
+        assertEquals("Beras Contoh", product.name)
+        assertEquals("rice", product.ingredient?.nameEn)
+        assertEquals("grains", product.ingredient?.category?.slug)
+    }
+
+    @Test
+    fun account() {
+        assertTrue(fixture<UserMe>("avatar").avatarUrl!!.startsWith("/api/avatars/"))
+        assertTrue(fixture<Session>("password_session").refreshToken.isNotEmpty())
+        assertEquals("WRONG_PASSWORD", fixture<ApiErrorBody>("delete_error").error?.code)
     }
 }

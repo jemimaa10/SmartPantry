@@ -1,0 +1,44 @@
+[
+  {
+    "item": {
+      "id": "a6ef46ae-dea2-4a46-8605-3ebb09f55954",
+      "ingredientId": "4ca4605e-7932-499b-9dd1-a400709a3a6b",
+      "name": "Telur",
+      "nameEn": "egg",
+      "category": {
+        "slug": "dairy-eggs",
+        "nameId": "Susu & Telur",
+        "nameEn": "Dairy & Eggs"
+      },
+      "quantity": null,
+      "unit": "butir",
+      "expiresAt": null,
+      "expiryStatus": "NONE",
+      "notes": null
+    },
+    "ingredient": "egg",
+    "amount": null,
+    "usesAll": false
+  },
+  {
+    "item": {
+      "id": "96d26b89-5b75-4a7a-b3a9-52c72c188a2d",
+      "ingredientId": "e21c864e-e95d-4ad8-b405-96e405e84c0b",
+      "name": "Beras",
+      "nameEn": "rice",
+      "category": {
+        "slug": "grains",
+        "nameId": "Beras & Biji-bijian",
+        "nameEn": "Grains & Pasta"
+      },
+      "quantity": null,
+      "unit": "kg",
+      "expiresAt": null,
+      "expiryStatus": "NONE",
+      "notes": null
+    },
+    "ingredient": "rice",
+    "amount": null,
+    "usesAll": false
+  }
+]

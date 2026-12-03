@@ -44,6 +44,13 @@ Sesi berbentuk `{ accessToken, refreshToken, expiresIn }`. Memakai ulang refresh
 | GET | `/api/users/me` | |
 | PUT | `/api/users/me` | `displayName?`, `avatarUrl?`, `language?` |
 | PUT | `/api/users/preferences` | `dietaryPreferences?`, `allergies?`, `dislikedIngredients?`, `notifications?` |
+| PUT | `/api/users/password` | `currentPassword?` (wajib jika akun sudah punya sandi), `newPassword`; mengembalikan sesi baru |
+| POST | `/api/users/me/avatar` | multipart `image` (JPEG/PNG/WEBP, maks. 2 MB) |
+| DELETE | `/api/users/me/avatar` | |
+| DELETE | `/api/users/me` | `password`, atau `confirmEmail` untuk akun Google tanpa sandi; menghapus akun permanen |
+| GET | `/api/avatars/:id` | Publik, tanpa token |
+
+Mengganti sandi mencabut semua sesi lain. `avatarUrl` hasil unggahan berupa path relatif (`/api/avatars/...`).
 
 ## Katalog bahan
 
@@ -54,6 +61,7 @@ Sesi berbentuk `{ accessToken, refreshToken, expiresIn }`. Memakai ulang refresh
 | POST | `/api/ingredients` | `nameEn`, `nameId`, `categorySlug?`, `defaultUnit?`; bahan pribadi |
 | PUT | `/api/ingredients/:id` | Hanya bahan pribadi |
 | DELETE | `/api/ingredients/:id` | Hanya bahan pribadi yang tidak dipakai di pantry |
+| GET | `/api/ingredients/barcode/:code` | Produk dari Open Food Facts: `{ code, name, brand, quantity, unit, imageUrl, ingredient }`; 404 jika tidak dikenal |
 
 ## Pantry
 
@@ -65,7 +73,10 @@ Sesi berbentuk `{ accessToken, refreshToken, expiresIn }`. Memakai ulang refresh
 | POST | `/api/pantry/bulk` | `{ items: [...] }`, maksimal 50 |
 | PUT | `/api/pantry/:id` | `quantity?`, `unit?`, `expiresAt?`, `notes?`; `null` menghapus nilainya |
 | DELETE | `/api/pantry/:id` | |
+| GET | `/api/pantry/usage?recipeKey=&servings=` | Bahan pantry yang dipakai resep: `[{ item, ingredient, amount, usesAll }]` |
+| POST | `/api/pantry/consume` | `{ items: [{ id, amount }] }`; `amount: null` atau habis berarti bahan dihapus |
 
+`amount` di `/usage` sudah dalam satuan bahan pantry, atau `null` jika satuannya tidak bisa dibandingkan.
 Menambah bahan yang sudah ada akan menjumlahkan kuantitas dan menyimpan tanggal kedaluwarsa paling awal.
 `expiryStatus` bernilai `FRESH`, `EXPIRING_SOON`, `EXPIRING_TODAY`, `EXPIRED`, atau `NONE`.
 
@@ -148,6 +159,7 @@ ID resep berbentuk `spoonacular-123`, `mealdb-52772`, atau `ai-<uuid>`.
 | POST | `/api/shopping-lists/:id/items` | `{ items: [{ name, quantity?, unit?, category?, recipeKey? }] }` |
 | PUT | `/api/shopping-lists/:id/items/:itemId` | `name?`, `quantity?`, `unit?`, `isPurchased?` |
 | DELETE | `/api/shopping-lists/:id/items/:itemId` | |
+| POST | `/api/shopping-lists/:id/move-to-pantry` | `{ itemIds }`; item masuk pantry lalu dihapus dari daftar |
 
 Item yang belum dibeli dengan nama sama dilewati. Jika `category` kosong, nilainya diisi dari katalog atau `Lainnya`.
 
@@ -159,6 +171,7 @@ Item yang belum dibeli dengan nama sama dilewati. Jika `category` kosong, nilain
 | POST | `/api/meal-plans` | `recipeKey`, `date`, `mealType`, `servings?`; slot terisi akan diganti |
 | PUT | `/api/meal-plans/:id` | `recipeKey`, `servings?` |
 | DELETE | `/api/meal-plans/:id` | |
+| POST | `/api/meal-plans/shopping-list` | `weekStart`, `listId?`; bahan wajib yang belum ada di pantry masuk daftar belanja |
 
 `mealType` bernilai `BREAKFAST`, `LUNCH`, atau `DINNER`.
 

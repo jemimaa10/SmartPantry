@@ -5,6 +5,7 @@ import okhttp3.MultipartBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -23,8 +24,13 @@ interface Api {
     @GET("api/users/me") suspend fun me(): UserMe
     @PUT("api/users/me") suspend fun updateMe(@Body body: UpdateProfile): UserMe
     @PUT("api/users/preferences") suspend fun updatePreferences(@Body body: UpdatePreferences): UserMe
+    @PUT("api/users/password") suspend fun changePassword(@Body body: ChangePasswordRequest): Session
+    @Multipart @POST("api/users/me/avatar") suspend fun uploadAvatar(@Part image: MultipartBody.Part): UserMe
+    @DELETE("api/users/me/avatar") suspend fun removeAvatar(): UserMe
+    @HTTP(method = "DELETE", path = "api/users/me", hasBody = true) suspend fun deleteAccount(@Body body: DeleteAccountRequest)
 
     @GET("api/ingredients/categories") suspend fun categories(): List<Category>
+    @GET("api/ingredients/barcode/{code}") suspend fun barcode(@Path("code") code: String): BarcodeProduct
     @GET("api/ingredients") suspend fun ingredients(@Query("q") q: String, @Query("limit") limit: Int = 8): List<CatalogIngredient>
 
     @GET("api/pantry") suspend fun pantry(@Query("q") q: String? = null, @Query("category") category: String? = null): List<PantryItem>
@@ -33,6 +39,8 @@ interface Api {
     @POST("api/pantry/bulk") suspend fun addPantryItems(@Body body: PantryBulk): List<PantryItem>
     @PUT("api/pantry/{id}") suspend fun updatePantryItem(@Path("id") id: String, @Body body: JsonObject): PantryItem
     @DELETE("api/pantry/{id}") suspend fun deletePantryItem(@Path("id") id: String)
+    @GET("api/pantry/usage") suspend fun pantryUsage(@Query("recipeKey") recipeKey: String, @Query("servings") servings: Int? = null): List<PantryUsage>
+    @POST("api/pantry/consume") suspend fun consume(@Body body: ConsumeRequest): ConsumeResult
 
     @Multipart @POST("api/ai/scan-ingredients") suspend fun scan(@Part image: MultipartBody.Part): ScanResponse
     @POST("api/ai/generate-recipe") suspend fun generateRecipe(@Body body: GenerateRequest): GenerateResponse
@@ -71,10 +79,12 @@ interface Api {
     @POST("api/shopping-lists/{id}/items") suspend fun addShoppingItems(@Path("id") id: String, @Body body: ShoppingItemsRequest): ShoppingList
     @PUT("api/shopping-lists/{id}/items/{itemId}") suspend fun updateShoppingItem(@Path("id") id: String, @Path("itemId") itemId: String, @Body body: JsonObject): ShoppingItem
     @DELETE("api/shopping-lists/{id}/items/{itemId}") suspend fun deleteShoppingItem(@Path("id") id: String, @Path("itemId") itemId: String)
+    @POST("api/shopping-lists/{id}/move-to-pantry") suspend fun moveToPantry(@Path("id") id: String, @Body body: MoveToPantryRequest): MoveToPantryResult
 
     @GET("api/meal-plans") suspend fun mealWeek(@Query("weekStart") weekStart: String? = null): MealWeek
     @POST("api/meal-plans") suspend fun planMeal(@Body body: MealPlanRequest): MealPlanItem
     @DELETE("api/meal-plans/{id}") suspend fun removeMeal(@Path("id") id: String)
+    @POST("api/meal-plans/shopping-list") suspend fun weekShopping(@Body body: WeekShoppingRequest): WeekShoppingResult
 
     @GET("api/history") suspend fun history(): List<ScanHistoryEntry>
     @DELETE("api/history/{id}") suspend fun deleteHistory(@Path("id") id: String)

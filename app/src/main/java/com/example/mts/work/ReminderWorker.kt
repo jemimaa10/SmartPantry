@@ -26,7 +26,10 @@ import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 private const val CHANNEL_ID = "pantry_reminders"
-private const val WORK_NAME = "daily_reminders"
+// Renamed when reminders moved to a fixed morning hour, so old installs reschedule.
+private const val WORK_NAME = "daily_reminders_morning"
+private const val LEGACY_WORK_NAME = "daily_reminders"
+private const val REMINDER_HOUR = 7
 private const val EXPIRY_NOTIFICATION = 1
 private const val MEAL_NOTIFICATION = 2
 
@@ -53,6 +56,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             EXPIRY_NOTIFICATION,
             app.getString(R.string.notif_expiry_title, names.size),
             names.take(4).joinToString(", "),
+            MainActivity.OPEN_EXPIRY,
         )
     }
 
@@ -60,10 +64,15 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val today = millisToIso(Calendar.getInstance().run { timeInMillis + timeZone.getOffset(timeInMillis) })
         val meals = app.api.mealWeek(today).items.filter { it.date == today }
         if (meals.isEmpty()) return
-        post(MEAL_NOTIFICATION, app.getString(R.string.notif_meal_title), meals.joinToString(", ") { it.recipe.title })
+        post(
+            MEAL_NOTIFICATION,
+            app.getString(R.string.notif_meal_title),
+            meals.joinToString(", ") { it.recipe.title },
+            MainActivity.OPEN_PLANNER,
+        )
     }
 
-    private fun post(id: Int, title: String, body: String) {
+    private fun post(id: Int, title: String, body: String, openTarget: String) {
         val context = applicationContext
         val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -72,7 +81,9 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val open = PendingIntent.getActivity(
             context,
             id,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_OPEN, openTarget)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -97,10 +108,24 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
             }
             val request = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
+                .setInitialDelay(millisUntilNextReminder(Calendar.getInstance()), TimeUnit.MILLISECONDS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
-            WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            val work = WorkManager.getInstance(context)
+            work.cancelUniqueWork(LEGACY_WORK_NAME)
+            work.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+
+        /** Delay until the next reminder hour, so the daily run lands in the morning rather than at install time. */
+        internal fun millisUntilNextReminder(now: Calendar): Long {
+            val next = (now.clone() as Calendar).apply {
+                set(Calendar.HOUR_OF_DAY, REMINDER_HOUR)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+                if (!after(now)) add(Calendar.DAY_OF_YEAR, 1)
+            }
+            return next.timeInMillis - now.timeInMillis
         }
     }
 }

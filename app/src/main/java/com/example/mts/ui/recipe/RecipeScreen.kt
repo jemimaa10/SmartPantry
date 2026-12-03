@@ -151,7 +151,7 @@ class RecipeVm(app: Application, handle: SavedStateHandle) : BaseVm(app) {
 }
 
 @Composable
-fun RecipeScreen(onBack: () -> Unit, onCook: (String) -> Unit, vm: RecipeVm = viewModel()) {
+fun RecipeScreen(onBack: () -> Unit, onCook: (key: String, servings: Int) -> Unit, vm: RecipeVm = viewModel()) {
     CollectMessages(vm)
     OnResume { vm.load() }
     val state by vm.state.collectAsState()
@@ -168,7 +168,7 @@ fun RecipeScreen(onBack: () -> Unit, onCook: (String) -> Unit, vm: RecipeVm = vi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Detail(recipe: RecipeDetail, vm: RecipeVm, onBack: () -> Unit, onCook: (String) -> Unit) {
+private fun Detail(recipe: RecipeDetail, vm: RecipeVm, onBack: () -> Unit, onCook: (key: String, servings: Int) -> Unit) {
     val baseServings = recipe.servings?.takeIf { it > 0 }
     var servings by remember(recipe.key) { mutableIntStateOf(baseServings ?: 1) }
     val scale = if (baseServings != null) servings.toDouble() / baseServings else 1.0
@@ -281,7 +281,7 @@ private fun Detail(recipe: RecipeDetail, vm: RecipeVm, onBack: () -> Unit, onCoo
 
         if (recipe.instructions.isNotEmpty()) {
             Button(
-                onClick = { onCook(recipe.key) },
+                onClick = { onCook(recipe.key, servings) },
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp).height(52.dp),
             ) {
                 Icon(Icons.Filled.PlayArrow, null)

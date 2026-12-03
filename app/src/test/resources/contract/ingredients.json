@@ -1,6 +1,6 @@
 [
   {
-    "id": "a52ecace-5e47-410e-8339-d49a52668d3e",
+    "id": "9f3db3b3-4420-4315-a803-e7969e696f9c",
     "nameEn": "onion",
     "nameId": "Bawang Bombay",
     "aliases": [
@@ -11,20 +11,20 @@
     "defaultUnit": "buah",
     "createdById": null,
     "scope": "global",
-    "createdAt": "2026-10-30T05:21:04.491Z",
-    "updatedAt": "2026-10-30T05:21:04.491Z",
+    "createdAt": "2026-10-30T09:00:43.301Z",
+    "updatedAt": "2026-10-30T09:00:43.301Z",
     "category": {
       "id": 4,
       "slug": "vegetables",
       "nameId": "Sayuran",
       "nameEn": "Vegetables",
       "sortOrder": 3,
-      "createdAt": "2026-10-30T05:21:04.377Z",
-      "updatedAt": "2026-10-30T05:21:04.377Z"
+      "createdAt": "2026-10-30T09:00:43.207Z",
+      "updatedAt": "2026-10-30T09:00:43.207Z"
     }
   },
   {
-    "id": "1bed6c0a-ed05-4450-b162-bf003041d5b1",
+    "id": "0d3efbe9-2e0b-4877-92da-8a726a7974cd",
     "nameEn": "shallot",
     "nameId": "Bawang Merah",
     "aliases": [],
@@ -33,20 +33,20 @@
     "defaultUnit": "siung",
     "createdById": null,
     "scope": "global",
-    "createdAt": "2026-10-30T05:21:04.484Z",
-    "updatedAt": "2026-10-30T05:21:04.484Z",
+    "createdAt": "2026-10-30T09:00:43.296Z",
+    "updatedAt": "2026-10-30T09:00:43.296Z",
     "category": {
       "id": 4,
       "slug": "vegetables",
       "nameId": "Sayuran",
       "nameEn": "Vegetables",
       "sortOrder": 3,
-      "createdAt": "2026-10-30T05:21:04.377Z",
-      "updatedAt": "2026-10-30T05:21:04.377Z"
+      "createdAt": "2026-10-30T09:00:43.207Z",
+      "updatedAt": "2026-10-30T09:00:43.207Z"
     }
   },
   {
-    "id": "ea28b1a2-7e79-4b2e-a1f1-9fa4d7188f3b",
+    "id": "ddbb3a62-209d-4233-b287-fb98c34a4f55",
     "nameEn": "garlic",
     "nameId": "Bawang Putih",
     "aliases": [],
@@ -55,20 +55,20 @@
     "defaultUnit": "siung",
     "createdById": null,
     "scope": "global",
-    "createdAt": "2026-10-30T05:21:04.488Z",
-    "updatedAt": "2026-10-30T05:21:04.488Z",
+    "createdAt": "2026-10-30T09:00:43.299Z",
+    "updatedAt": "2026-10-30T09:00:43.299Z",
     "category": {
       "id": 4,
       "slug": "vegetables",
       "nameId": "Sayuran",
       "nameEn": "Vegetables",
       "sortOrder": 3,
-      "createdAt": "2026-10-30T05:21:04.377Z",
-      "updatedAt": "2026-10-30T05:21:04.377Z"
+      "createdAt": "2026-10-30T09:00:43.207Z",
+      "updatedAt": "2026-10-30T09:00:43.207Z"
     }
   },
   {
-    "id": "f32306ac-a305-4b51-876c-012dc4e13588",
+    "id": "1b365af5-e8f3-4399-9d4f-afcff78d272d",
     "nameEn": "scallion",
     "nameId": "Daun Bawang",
     "aliases": [
@@ -80,16 +80,16 @@
     "defaultUnit": "batang",
     "createdById": null,
     "scope": "global",
-    "createdAt": "2026-10-30T05:21:04.495Z",
-    "updatedAt": "2026-10-30T05:21:04.495Z",
+    "createdAt": "2026-10-30T09:00:43.304Z",
+    "updatedAt": "2026-10-30T09:00:43.304Z",
     "category": {
       "id": 4,
       "slug": "vegetables",
       "nameId": "Sayuran",
       "nameEn": "Vegetables",
       "sortOrder": 3,
-      "createdAt": "2026-10-30T05:21:04.377Z",
-      "updatedAt": "2026-10-30T05:21:04.377Z"
+      "createdAt": "2026-10-30T09:00:43.207Z",
+      "updatedAt": "2026-10-30T09:00:43.207Z"
     }
   }
 ]

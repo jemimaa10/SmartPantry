@@ -1,4 +1,4 @@
-# SmartPantry AI
+# Tastie
 
 ## 1. Siapkan database
 
@@ -33,7 +33,7 @@ JWT_REFRESH_SECRET=
 JWT_ACCESS_TTL_SECONDS=900
 JWT_REFRESH_TTL_DAYS=30
 
-GOOGLE_CLIENT_ID=762807375345-q502eitkqku31lt465q3v6hav9p5cl1q.apps.googleusercontent.com
+GOOGLE_CLIENT_ID=1083339585650-ho2tbfucgjr97uk10058qp2o30v6mimk.apps.googleusercontent.com
 
 # Key dari https://aistudio.google.com/apikey
 GEMINI_API_KEY=
@@ -47,7 +47,7 @@ SMTP_HOST=
 SMTP_PORT=587
 SMTP_USER=
 SMTP_PASS=
-SMTP_FROM="SmartPantry AI <no-reply@example.com>"
+SMTP_FROM="Tastie <no-reply@example.com>"
 ```
 
 Untuk membuat JWT secret, jalankan perintah ini dua kali. Hasil pertama untuk `JWT_ACCESS_SECRET`, hasil kedua untuk
@@ -81,7 +81,7 @@ Biarkan terminal ini tetap terbuka selama aplikasi dipakai.
 3. Buka `local.properties` (ada di folder utama proyek), lalu tambahkan baris ini di bawahnya:
 
    ```properties
-   smartpantry.googleWebClientId=762807375345-q502eitkqku31lt465q3v6hav9p5cl1q.apps.googleusercontent.com
+   smartpantry.googleWebClientId=1083339585650-ho2tbfucgjr97uk10058qp2o30v6mimk.apps.googleusercontent.com
    ```
 
 4. Klik **File > Sync Project with Gradle Files**.
@@ -108,5 +108,40 @@ smartpantry.apiBaseUrl=http://192.168.1.10:4000/
 **Login Google gagal?** SHA-1 laptop kamu belum didaftarkan. Jalankan `.\gradlew.bat signingReport`, lalu kirim SHA-1
 bagian `debug` ke pemilik proyek Google Cloud supaya didaftarkan. Login dengan email dan password tetap bisa dipakai
 tanpa langkah ini.
+
+## Deploy backend (HTTPS)
+
+Build rilis aplikasi hanya bisa terhubung ke backend lewat HTTPS. Folder `backend` sudah punya `Dockerfile`, jadi bisa
+di-deploy ke hosting yang mendukung Docker (misalnya Railway, Render, atau Fly.io) dan otomatis mendapat HTTPS.
+
+1. Siapkan database MySQL di hosting tersebut.
+2. Deploy folder `backend`, lalu isi environment variable seperti di `.env`, ditambah:
+
+   ```env
+   NODE_ENV=production
+   TRUST_PROXY=1
+   DATABASE_URL="mysql://USER:PASSWORD@HOST:3306/smartpantry"
+   ```
+
+   Saat production, `SMTP_*` wajib diisi supaya kode reset password bisa terkirim.
+3. Migrasi database berjalan otomatis setiap container menyala. Isi katalog bahan sekali saja dengan `npm run db:seed`
+   (lewat shell/console di hosting).
+4. Cek `https://alamat-kamu/health`.
+
+## Build rilis
+
+Tambahkan ke `local.properties`:
+
+```properties
+smartpantry.releaseApiBaseUrl=https://alamat-kamu/
+smartpantry.keystore=C:/path/ke/release.jks
+smartpantry.keystorePassword=...
+smartpantry.keyAlias=...
+smartpantry.keyPassword=...
+```
+
+Lalu jalankan `.\gradlew.bat assembleRelease`. Tanpa baris `smartpantry.keystore`, APK rilis dibuat tanpa tanda tangan.
+Build rilis memakai R8 (minify), jadi coba dulu APK-nya di HP sebelum dibagikan. Jangan lupa daftarkan SHA-1 keystore
+rilis di Google Cloud supaya login Google tetap jalan.
 
 Dokumentasi endpoint API ada di [backend/API.md](backend/API.md).

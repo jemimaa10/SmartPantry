@@ -16,12 +16,13 @@ import { mealPlansRouter } from './modules/mealPlans';
 import { pantryRouter } from './modules/pantry';
 import { recipesRouter } from './modules/recipes';
 import { shoppingListsRouter } from './modules/shoppingLists';
-import { usersRouter } from './modules/users';
+import { avatarsRouter, usersRouter } from './modules/users';
 import { isGeminiConfigured } from './services/gemini';
 import { isSpoonacularAvailable } from './services/spoonacular';
 
 export function createApp() {
   const app = express();
+  if (env.TRUST_PROXY > 0) app.set('trust proxy', env.TRUST_PROXY);
   app.use(helmet());
   app.use(
     cors({
@@ -42,6 +43,7 @@ export function createApp() {
 
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
+  app.use('/api/avatars', avatarsRouter);
   app.use('/api/ingredients', ingredientsRouter);
   app.use('/api/pantry', pantryRouter);
   app.use('/api/ai', aiRouter);
