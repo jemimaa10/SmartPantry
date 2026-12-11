@@ -156,7 +156,7 @@ model PantryItem {
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
-  @@unique([userId, ingredientId])
+  @@index([userId, ingredientId])
   @@index([userId, expiresAt])
   @@index([ingredientId])
   @@map("pantry_items")

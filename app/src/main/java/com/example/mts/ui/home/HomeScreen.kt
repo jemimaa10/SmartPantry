@@ -214,11 +214,12 @@ fun HomeScreen(
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                stringResource(R.string.home_pantry_count, data.pantry.size),
+                                // Batches of one ingredient (e.g. old and new eggs) count once.
+                                stringResource(R.string.home_pantry_count, data.pantry.distinctBy { it.ingredientId }.size),
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             Text(
-                                data.pantry.take(4).joinToString(", ") { it.name }
+                                data.pantry.distinctBy { it.ingredientId }.take(4).joinToString(", ") { it.name }
                                     .ifEmpty { stringResource(R.string.home_pantry_empty) },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

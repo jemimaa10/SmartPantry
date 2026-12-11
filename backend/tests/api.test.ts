@@ -169,7 +169,7 @@ describe('authentication', () => {
 });
 
 describe('pantry', () => {
-  it('normalises Indonesian names, merges duplicates, and keeps the earliest expiry', async () => {
+  it('normalises Indonesian names and tops up a batch with the same expiry date', async () => {
     const { accessToken } = await registerUser();
     const headers = authed(accessToken);
 
@@ -184,11 +184,11 @@ describe('pantry', () => {
     const merged = await request(app)
       .post('/api/pantry')
       .set(headers)
-      .send({ name: 'Egg', quantity: 4, expiresAt: '2030-01-05' })
+      .send({ name: 'Egg', quantity: 4, unit: 'butir', expiresAt: '2030-01-10' })
       .expect(201);
     expect(merged.body.id).toBe(first.body.id);
     expect(merged.body.quantity).toBe(10);
-    expect(merged.body.expiresAt).toBe('2030-01-05');
+    expect(merged.body.expiresAt).toBe('2030-01-10');
 
     await request(app).put(`/api/pantry/${first.body.id}`).set(headers).send({ quantity: 2, notes: 'kulkas' }).expect(200);
     const list = await request(app).get('/api/pantry?q=tel').set(headers).expect(200);
@@ -197,6 +197,33 @@ describe('pantry', () => {
 
     await request(app).delete(`/api/pantry/${first.body.id}`).set(headers).expect(204);
     expect((await request(app).get('/api/pantry').set(headers)).body).toHaveLength(0);
+  });
+
+  it('keeps fresh stock apart from an expired batch of the same ingredient', async () => {
+    const { accessToken } = await registerUser();
+    const headers = authed(accessToken);
+
+    const old = await request(app)
+      .post('/api/pantry')
+      .set(headers)
+      .send({ name: 'telur', quantity: 3, unit: 'butir', expiresAt: '2020-01-01' })
+      .expect(201);
+    expect(old.body.expiryStatus).toBe('EXPIRED');
+
+    const fresh = await request(app)
+      .post('/api/pantry')
+      .set(headers)
+      .send({ name: 'telur', quantity: 10, unit: 'butir', expiresAt: '2030-01-01' })
+      .expect(201);
+    expect(fresh.body.id).not.toBe(old.body.id);
+    expect(fresh.body.quantity).toBe(10);
+    expect(fresh.body.expiresAt).toBe('2030-01-01');
+    expect(fresh.body.expiryStatus).toBe('FRESH');
+
+    const list = await request(app).get('/api/pantry').set(headers).expect(200);
+    expect(list.body).toHaveLength(2);
+    const expiring = await request(app).get('/api/pantry/expiring').set(headers).expect(200);
+    expect(expiring.body.expired.map((i: { id: string }) => i.id)).toEqual([old.body.id]);
   });
 
   it('keeps one user out of another user\'s data', async () => {

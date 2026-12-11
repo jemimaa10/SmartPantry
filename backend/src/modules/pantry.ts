@@ -62,11 +62,16 @@ async function soonDaysFor(userId: string): Promise<number> {
 export async function pantrySnapshot(userId: string) {
   const [rows, soonDays] = await Promise.all([loadRows(userId), soonDaysFor(userId)]);
   const fresh = rows.filter((r) => expiryStatus(r.expiresAt, soonDays) !== 'EXPIRED');
+  // An ingredient can have several batches; recipes only care whether it is there.
   return {
-    pantry: fresh.map((r) => r.ingredient.nameEn),
-    expiring: fresh
-      .filter((r) => ['EXPIRING_SOON', 'EXPIRING_TODAY'].includes(expiryStatus(r.expiresAt, soonDays)))
-      .map((r) => r.ingredient.nameEn),
+    pantry: [...new Set(fresh.map((r) => r.ingredient.nameEn))],
+    expiring: [
+      ...new Set(
+        fresh
+          .filter((r) => ['EXPIRING_SOON', 'EXPIRING_TODAY'].includes(expiryStatus(r.expiresAt, soonDays)))
+          .map((r) => r.ingredient.nameEn),
+      ),
+    ],
   };
 }
 
@@ -121,24 +126,21 @@ export async function addItem(userId: string, input: PantryItemInput) {
   if (!ingredient) throw notFound('Bahan');
 
   const expiresAt = input.expiresAt ? parseDate(input.expiresAt) : null;
-  const where = { userId_ingredientId: { userId, ingredientId: ingredient.id } };
-  const existing = await prisma.pantryItem.findUnique({ where });
+  const unit = input.unit ?? ingredient.defaultUnit;
+  // Each expiry date is its own batch: fresh eggs must not inherit the date of
+  // expired ones. Re-adding only tops up a batch with the same date and unit.
+  const existing = await prisma.pantryItem.findFirst({
+    where: { userId, ingredientId: ingredient.id, expiresAt, unit },
+  });
 
   if (existing) {
-    // Re-adding merges quantities and keeps the earlier date, the safer one to act on.
-    const earliest =
-      existing.expiresAt && expiresAt
-        ? new Date(Math.min(existing.expiresAt.getTime(), expiresAt.getTime()))
-        : (existing.expiresAt ?? expiresAt);
     return prisma.pantryItem.update({
-      where,
+      where: { id: existing.id },
       data: {
         quantity:
           existing.quantity !== null && input.quantity
             ? existing.quantity + input.quantity
             : (input.quantity ?? existing.quantity),
-        unit: input.unit ?? existing.unit,
-        expiresAt: earliest,
         notes: input.notes ?? existing.notes,
       },
       include,
@@ -150,7 +152,7 @@ export async function addItem(userId: string, input: PantryItemInput) {
       userId,
       ingredientId: ingredient.id,
       quantity: input.quantity ?? null,
-      unit: input.unit ?? ingredient.defaultUnit,
+      unit,
       expiresAt,
       notes: input.notes ?? null,
     },
@@ -222,8 +224,10 @@ pantryRouter.get('/usage', async (req, res) => {
   const claimed = new Set<string>();
   const usage = [];
 
+  // Rows come soonest-expiring first, so cooking uses the oldest batch that is still good.
+  const usable = rows.filter((r) => expiryStatus(r.expiresAt, soonDays) !== 'EXPIRED');
   for (const ingredient of recipe.ingredients) {
-    const row = rows.find((r) => !claimed.has(r.id) && ingredientsMatch(r.ingredient.nameEn, ingredient.name));
+    const row = usable.find((r) => !claimed.has(r.id) && ingredientsMatch(r.ingredient.nameEn, ingredient.name));
     if (!row) continue;
     claimed.add(row.id);
     const converted =
