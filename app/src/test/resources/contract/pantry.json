@@ -1,6 +1,6 @@
 [
   {
-    "id": "b89f8542-cb4d-4b71-a1c7-25175be5740b",
+    "id": "10b0f1be-afa8-4a06-9d9d-4c1fd4700f8e",
     "ingredientId": "352392f9-3d79-46f8-aa68-8c675affbd0e",
     "name": "Bayam",
     "nameEn": "spinach",
@@ -16,7 +16,7 @@
     "notes": "kulkas"
   },
   {
-    "id": "320a2f7b-ff5a-4674-962e-cdb30f476a89",
+    "id": "31ae00f0-8aae-4623-8a3f-2f49e6d0673e",
     "ingredientId": "90b7f432-307e-41a1-ad6b-5305035a9313",
     "name": "Tomat",
     "nameEn": "tomato",
@@ -32,7 +32,7 @@
     "notes": null
   },
   {
-    "id": "a6ef46ae-dea2-4a46-8605-3ebb09f55954",
+    "id": "bc8db173-be1c-41a3-ac6c-9a7f3cff40c4",
     "ingredientId": "4ca4605e-7932-499b-9dd1-a400709a3a6b",
     "name": "Telur",
     "nameEn": "egg",

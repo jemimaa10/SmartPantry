@@ -29,7 +29,7 @@ class PantryUpdateDialogTest {
     private val dairy = Category("dairy-eggs", "Susu & Telur", "Dairy & Eggs")
 
     private fun item(id: String, name: String, quantity: Double?, unit: String) =
-        PantryItem(id = id, ingredientId = "i-$id", name = name, nameEn = name, category = dairy, quantity = quantity, unit = unit)
+        PantryItem(id = id, ingredientId = "i-$id", nameId = name, nameEn = name, category = dairy, quantity = quantity, unit = unit)
 
     private val usage = listOf(
         // A known amount: ticked, and only that amount is subtracted.

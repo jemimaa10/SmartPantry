@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.MTS" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.MTS" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/cream_night</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

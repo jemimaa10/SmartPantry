@@ -1,7 +1,7 @@
 [
   {
     "item": {
-      "id": "a6ef46ae-dea2-4a46-8605-3ebb09f55954",
+      "id": "bc8db173-be1c-41a3-ac6c-9a7f3cff40c4",
       "ingredientId": "4ca4605e-7932-499b-9dd1-a400709a3a6b",
       "name": "Telur",
       "nameEn": "egg",
@@ -22,7 +22,7 @@
   },
   {
     "item": {
-      "id": "96d26b89-5b75-4a7a-b3a9-52c72c188a2d",
+      "id": "18e90401-2f3f-4b3d-bde6-2e4627e3747b",
       "ingredientId": "e21c864e-e95d-4ad8-b405-96e405e84c0b",
       "name": "Beras",
       "nameEn": "rice",

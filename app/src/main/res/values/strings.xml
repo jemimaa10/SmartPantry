@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Tastie</string>
+    <string name="app_name" translatable="false">Tastie</string>
     <string name="tagline">Masak dari bahan yang sudah ada di rumah</string>
 
     <!-- Navigation -->
@@ -270,6 +270,9 @@
     <string name="profile_photo">Foto profil</string>
     <string name="remove_photo">Hapus foto profil</string>
     <string name="language">Bahasa</string>
+    <string name="language_system">Ikuti bahasa HP</string>
+    <string name="language_indonesian" translatable="false">Bahasa Indonesia</string>
+    <string name="language_english" translatable="false">English</string>
     <string name="account_security">Akun &amp; keamanan</string>
     <string name="change_password">Ganti kata sandi</string>
     <string name="set_password">Buat kata sandi</string>

@@ -66,6 +66,7 @@ import com.example.mts.ui.common.ScreenTitle
 import com.example.mts.ui.common.SelectChip
 import com.example.mts.ui.common.SoftCard
 import com.example.mts.ui.common.formatQuantity
+import com.example.mts.ui.common.matchesSearch
 import com.example.mts.ui.theme.Leaf
 import com.example.mts.ui.theme.TomatoSoft
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -144,7 +145,7 @@ fun PantryScreen(
             ChipRow {
                 SelectChip(stringResource(R.string.all), category == null) { category = null }
                 categories.forEach { c ->
-                    SelectChip(c.nameId, category == c.slug) { category = if (category == c.slug) null else c.slug }
+                    SelectChip(c.name, category == c.slug) { category = if (category == c.slug) null else c.slug }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -153,10 +154,9 @@ fun PantryScreen(
                 Load.Loading -> LoadingState()
                 is Load.Failed -> ErrorState(current.message, vm::load)
                 is Load.Ready -> {
-                    val needle = query.trim().lowercase()
                     val visible = current.value.filter {
                         (category == null || it.category.slug == category) &&
-                            (needle.isEmpty() || it.name.lowercase().contains(needle) || it.nameEn.contains(needle))
+                            matchesSearch("${it.name} ${it.nameEn}", query)
                     }
                     if (visible.isEmpty()) {
                         EmptyState(
@@ -246,7 +246,7 @@ private fun PantryRow(
                 Text(
                     listOfNotNull(
                         item.quantity?.let { "${formatQuantity(it)} ${item.unit}" },
-                        item.category.nameId,
+                        item.category.name,
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

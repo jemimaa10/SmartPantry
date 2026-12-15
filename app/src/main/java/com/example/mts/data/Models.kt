@@ -1,5 +1,8 @@
 package com.example.mts.data
 
+import com.example.mts.ui.common.isEnglishUi
+import com.example.mts.ui.common.localName
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -45,7 +48,10 @@ data class UpdatePreferences(
 )
 
 @Serializable
-data class Category(val slug: String, val nameId: String, val nameEn: String)
+data class Category(val slug: String, val nameId: String, val nameEn: String) {
+    /** Name in the app's language. */
+    val name: String get() = if (isEnglishUi()) nameEn else nameId
+}
 
 @Serializable
 data class CatalogIngredient(
@@ -54,7 +60,11 @@ data class CatalogIngredient(
     val nameId: String,
     val defaultUnit: String = "pcs",
     val category: Category,
-)
+) {
+    /** Name in the app's language, and in the other one (shown as a hint). */
+    val name: String get() = localName(nameId, nameEn)
+    val otherName: String get() = if (isEnglishUi()) nameId else nameEn
+}
 
 object ExpiryStatus {
     const val FRESH = "FRESH"
@@ -68,7 +78,8 @@ object ExpiryStatus {
 data class PantryItem(
     val id: String,
     val ingredientId: String,
-    val name: String,
+    /** The API's `name` is the Indonesian name; [name] picks the app's language. */
+    @SerialName("name") val nameId: String,
     val nameEn: String,
     val category: Category,
     val quantity: Double? = null,
@@ -76,7 +87,9 @@ data class PantryItem(
     val expiresAt: String? = null,
     val expiryStatus: String = ExpiryStatus.NONE,
     val notes: String? = null,
-)
+) {
+    val name: String get() = localName(nameId, nameEn)
+}
 
 @Serializable
 data class PantryInput(

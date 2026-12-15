@@ -9,7 +9,7 @@ import java.util.TimeZone
 private val isoFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
 
 /** Matches the string resources: English when the app runs in English, Indonesian otherwise. */
-internal fun labelLocale(current: Locale = Locale.getDefault()): Locale =
+internal fun labelLocale(current: Locale = uiLocale()): Locale =
     if (current.language == "en") Locale.ENGLISH else Locale.forLanguageTag("id")
 
 private fun labelFormat(pattern: String) =

@@ -199,6 +199,21 @@ describe('pantry', () => {
     expect((await request(app).get('/api/pantry').set(headers)).body).toHaveLength(0);
   });
 
+  it('forgives typos when searching and adding ingredients', async () => {
+    const { accessToken } = await registerUser();
+    const headers = authed(accessToken);
+
+    const found = await request(app).get('/api/ingredients?q=telor').set(headers).expect(200);
+    expect(found.body[0].nameEn).toBe('egg');
+
+    const added = await request(app).post('/api/pantry').set(headers).send({ name: 'telor', quantity: 2 }).expect(201);
+    expect(added.body.nameEn).toBe('egg');
+    expect(added.body.name).toBe('Telur');
+
+    const list = await request(app).get('/api/pantry?q=telor').set(headers).expect(200);
+    expect(list.body).toHaveLength(1);
+  });
+
   it('keeps fresh stock apart from an expired batch of the same ingredient', async () => {
     const { accessToken } = await registerUser();
     const headers = authed(accessToken);

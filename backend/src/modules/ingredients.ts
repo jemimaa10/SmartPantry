@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ingredientSearchText } from '../data/catalog';
 import { cache } from '../lib/cache';
 import { AppError, notFound } from '../lib/errors';
+import { matchesQuery } from '../lib/fuzzy';
 import { prisma } from '../lib/prisma';
 import { lookupCatalog } from '../services/normalizer';
 import { lookupProduct } from '../services/openFoodFacts';
@@ -33,13 +34,28 @@ ingredientsRouter.get('/', async (req, res) => {
     where: {
       OR: [{ createdById: null }, { createdById: userId }],
       ...(category ? { category: { slug: category } } : {}),
-      ...(q ? { searchText: { contains: q.toLowerCase() } } : {}),
     },
     include: withCategory,
     orderBy: { nameId: 'asc' },
-    take: limit,
+    ...(q ? {} : { take: limit }),
   });
-  res.json(ingredients);
+  if (!q) return void res.json(ingredients);
+
+  // The ingredient's own name beats its aliases, and an exact match beats a typo:
+  // "telor" lists Telur before Mi, whose alias "mi telur" also matches.
+  const needle = q.toLowerCase();
+  const rank = (i: (typeof ingredients)[number]) => {
+    const name = `${i.nameId} ${i.nameEn}`.toLowerCase();
+    if (name.includes(needle)) return 0;
+    if (matchesQuery(name, needle)) return 1;
+    if (i.searchText.includes(needle)) return 2;
+    return matchesQuery(i.searchText, needle) ? 3 : null;
+  };
+  const ranked = ingredients
+    .map((i) => ({ i, r: rank(i) }))
+    .filter((x): x is { i: (typeof ingredients)[number]; r: number } => x.r !== null)
+    .sort((a, b) => a.r - b.r);
+  res.json(ranked.slice(0, limit).map((x) => x.i));
 });
 
 const BARCODE_TTL_MS = 7 * 86_400_000;

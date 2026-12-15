@@ -269,6 +269,7 @@
     <string name="profile_photo">Profile photo</string>
     <string name="remove_photo">Remove profile photo</string>
     <string name="language">Language</string>
+    <string name="language_system">Use phone language</string>
     <string name="account_security">Account &amp; security</string>
     <string name="change_password">Change password</string>
     <string name="set_password">Create a password</string>

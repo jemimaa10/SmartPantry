@@ -1,21 +1,21 @@
 {
-  "id": "f48b18fb-217f-4f6a-b660-d78705e3e1dd",
-  "userId": "485372fe-f802-4851-b88f-10183723e158",
+  "id": "2caa4b08-4c29-4a45-9988-2d7424678c70",
+  "userId": "dddeb5fd-bbc4-48a1-9402-374403b4e538",
   "name": "Daftar Belanja",
-  "createdAt": "2026-12-03T06:06:57.556Z",
-  "updatedAt": "2026-12-03T06:06:57.556Z",
+  "createdAt": "2026-12-11T05:14:25.175Z",
+  "updatedAt": "2026-12-11T05:14:25.175Z",
   "items": [
     {
-      "id": "b2205c07-3165-49a0-bdb7-76ac06c68e15",
-      "listId": "f48b18fb-217f-4f6a-b660-d78705e3e1dd",
+      "id": "42a6e621-75a2-48d6-8557-e429e1ab7427",
+      "listId": "2caa4b08-4c29-4a45-9988-2d7424678c70",
       "name": "Beras",
       "quantity": 1,
       "unit": "kg",
       "category": "Beras & Biji-bijian",
       "isPurchased": false,
       "recipeKey": null,
-      "createdAt": "2026-12-03T06:06:57.838Z",
-      "updatedAt": "2026-12-03T06:06:57.838Z"
+      "createdAt": "2026-12-11T05:14:25.583Z",
+      "updatedAt": "2026-12-11T05:14:25.583Z"
     }
   ]
 }

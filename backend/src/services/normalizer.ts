@@ -1,5 +1,6 @@
 import { CATALOG, DISH_WORDS } from '../data/catalog';
 import { cache } from '../lib/cache';
+import { closestMatch } from '../lib/fuzzy';
 import { logger } from '../lib/logger';
 import { isGeminiConfigured, normalizeNames } from './gemini';
 
@@ -16,14 +17,26 @@ const clean = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 
 export const lookupCatalog = (name: string) => aliasMap.get(clean(name));
 
+/** The catalog name for a typed name, forgiving small typos ("telor" -> egg). */
+export const lookupCatalogFuzzy = (name: string) => {
+  const cleaned = clean(name);
+  return aliasMap.get(cleaned) ?? closestMatch(cleaned, aliasMap);
+};
+
 /**
  * Maps ingredient names to the English names recipe APIs expect: the local
  * catalog first, then Gemini for unknown names. Falls back to the input text
  * so a Gemini outage never blocks recipe search.
  */
 export async function normalizeIngredients(names: string[]): Promise<string[]> {
+  // Typos of catalog names are fixed locally, before asking Gemini.
+  const typoFixed = new Map<string, string>();
+  for (const n of new Set(names.map(clean))) {
+    const fixed = aliasMap.has(n) ? undefined : closestMatch(n, aliasMap);
+    if (fixed) typoFixed.set(n, fixed);
+  }
   const unknown = [...new Set(names.map(clean))].filter(
-    (n) => !aliasMap.has(n) && cache.get(`normalize:${n}`) === undefined,
+    (n) => !aliasMap.has(n) && !typoFixed.has(n) && cache.get(`normalize:${n}`) === undefined,
   );
 
   if (unknown.length > 0 && isGeminiConfigured()) {
@@ -38,7 +51,9 @@ export async function normalizeIngredients(names: string[]): Promise<string[]> {
     }
   }
 
-  const resolved = names.map(clean).map((n) => aliasMap.get(n) ?? cache.get<string>(`normalize:${n}`) ?? n);
+  const resolved = names
+    .map(clean)
+    .map((n) => aliasMap.get(n) ?? typoFixed.get(n) ?? cache.get<string>(`normalize:${n}`) ?? n);
   return [...new Set(resolved)];
 }
 
@@ -50,7 +65,9 @@ export function translateQuery(query: string): string {
     let consumed = 0;
     for (let length = Math.min(3, words.length - i); length >= 1 && !consumed; length--) {
       const phrase = words.slice(i, i + length).join(' ');
-      const translated = aliasMap.get(phrase) ?? (length === 1 ? DISH_WORDS[phrase] : undefined);
+      const translated =
+        aliasMap.get(phrase) ??
+        (length === 1 ? (DISH_WORDS[phrase] ?? closestMatch(phrase, aliasMap)) : undefined);
       if (translated) {
         output.push(translated);
         consumed = length;

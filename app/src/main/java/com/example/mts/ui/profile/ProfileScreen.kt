@@ -2,11 +2,8 @@ package com.example.mts.ui.profile
 
 import android.Manifest
 import android.app.Application
-import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -44,6 +43,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -61,8 +61,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
@@ -75,6 +75,7 @@ import com.example.mts.data.UpdatePreferences
 import com.example.mts.data.UpdateProfile
 import com.example.mts.data.UserMe
 import com.example.mts.data.mediaUrl
+import com.example.mts.ui.common.AppLanguage
 import com.example.mts.ui.common.BackBar
 import com.example.mts.ui.common.BaseVm
 import com.example.mts.ui.common.CollectMessages
@@ -86,6 +87,8 @@ import com.example.mts.ui.common.OnResume
 import com.example.mts.ui.common.ScreenTitle
 import com.example.mts.ui.common.SoftCard
 import com.example.mts.ui.common.TagEditor
+import com.example.mts.ui.common.chooseLanguage
+import com.example.mts.ui.common.chosenLanguage
 import com.example.mts.ui.common.jpegPart
 import com.example.mts.ui.common.prepareImage
 import com.example.mts.ui.theme.Leaf
@@ -155,12 +158,12 @@ fun ProfileScreen(
     CollectMessages(vm)
     OnResume { vm.load() }
     val state by vm.state.collectAsState()
-    val context = LocalContext.current
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.uploadAvatar(uri)
     }
     var editingName by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
+    var choosingLanguage by remember { mutableStateOf(false) }
 
     when (val current = state) {
         Load.Loading -> LoadingState()
@@ -211,7 +214,7 @@ fun ProfileScreen(
                 MenuRow(Icons.Filled.NotificationsActive, stringResource(R.string.expiry_tracker), onExpiry)
                 MenuRow(Icons.Filled.History, stringResource(R.string.scan_history), onHistory)
                 MenuRow(Icons.Filled.ManageAccounts, stringResource(R.string.account_security), onAccount)
-                MenuRow(Icons.Filled.Language, stringResource(R.string.language), { openLanguageSettings(context) })
+                MenuRow(Icons.Filled.Language, stringResource(R.string.language), { choosingLanguage = true })
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 MenuRow(Icons.AutoMirrored.Filled.Logout, stringResource(R.string.logout), { confirmLogout = true })
             }
@@ -232,6 +235,10 @@ fun ProfileScreen(
                 )
             }
 
+            if (choosingLanguage) {
+                LanguageDialog(onDismiss = { choosingLanguage = false })
+            }
+
             if (confirmLogout) {
                 AlertDialog(
                     onDismissRequest = { confirmLogout = false },
@@ -250,14 +257,44 @@ fun ProfileScreen(
     }
 }
 
-/** Android 13+ has a per-app language page; older versions only offer the system language. */
-private fun openLanguageSettings(context: Context) {
-    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
-    } else {
-        Intent(Settings.ACTION_LOCALE_SETTINGS)
-    }
-    runCatching { context.startActivity(intent) }
+/** Picks the app language; the screen is recreated in the new language right away. */
+@Composable
+private fun LanguageDialog(onDismiss: () -> Unit) {
+    val current = remember { chosenLanguage() }
+    val options = listOf(
+        AppLanguage.SYSTEM to stringResource(R.string.language_system),
+        AppLanguage.INDONESIAN to stringResource(R.string.language_indonesian),
+        AppLanguage.ENGLISH to stringResource(R.string.language_english),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.language)) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                options.forEach { (language, label) ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = language == current,
+                                role = Role.RadioButton,
+                                onClick = {
+                                    onDismiss()
+                                    if (language != current) chooseLanguage(language)
+                                },
+                            )
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = language == current, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable

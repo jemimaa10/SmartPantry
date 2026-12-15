@@ -2,15 +2,14 @@ package com.example.mts
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import com.example.mts.ui.SmartPantryRoot
 import com.example.mts.ui.theme.SmartPantryTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 
-class MainActivity : ComponentActivity() {
-    /** A screen a notification asked to open, cleared once the app has navigated to it. */
+class MainActivity : AppCompatActivity() {
     private val openTarget = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {

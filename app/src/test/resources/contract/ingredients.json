@@ -91,5 +91,29 @@
       "createdAt": "2026-10-30T09:00:43.207Z",
       "updatedAt": "2026-10-30T09:00:43.207Z"
     }
+  },
+  {
+    "id": "4b342179-991d-47a5-a436-84378d416cec",
+    "nameEn": "star anise",
+    "nameId": "Bunga Lawang",
+    "aliases": [
+      "pekak"
+    ],
+    "searchText": "star anise bunga lawang pekak",
+    "categoryId": 6,
+    "defaultUnit": "butir",
+    "createdById": null,
+    "scope": "global",
+    "createdAt": "2026-10-30T09:00:43.431Z",
+    "updatedAt": "2026-10-30T09:00:43.431Z",
+    "category": {
+      "id": 6,
+      "slug": "spices",
+      "nameId": "Bumbu & Rempah",
+      "nameEn": "Spices & Herbs",
+      "sortOrder": 5,
+      "createdAt": "2026-10-30T09:00:43.213Z",
+      "updatedAt": "2026-10-30T09:00:43.213Z"
+    }
   }
 ]

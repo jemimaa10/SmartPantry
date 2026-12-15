@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ingredientSearchText } from '../data/catalog';
 import { addDays, formatDate, parseDate, today } from '../lib/dates';
 import { AppError, notFound } from '../lib/errors';
+import { matchesQuery } from '../lib/fuzzy';
 import { prisma } from '../lib/prisma';
 import { currentUser, requireAuth } from '../middleware/auth';
 import { parseBody, parseQuery } from '../middleware/validate';
@@ -167,13 +168,10 @@ pantryRouter.get('/', async (req, res) => {
     req,
   );
   const [rows, soonDays] = await Promise.all([loadRows(userId), soonDaysFor(userId)]);
-  const needle = q?.toLowerCase();
   const filtered = rows.filter(
     (r) =>
       (!category || r.ingredient.category.slug === category) &&
-      (!needle ||
-        r.ingredient.nameId.toLowerCase().includes(needle) ||
-        r.ingredient.nameEn.includes(needle)),
+      (!q || matchesQuery(`${r.ingredient.nameId} ${r.ingredient.nameEn}`, q)),
   );
   res.json(filtered.map((r) => present(r, soonDays)));
 });

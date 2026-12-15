@@ -212,7 +212,7 @@ private fun Form(item: PantryItem?, vm: IngredientFormVm, padding: PaddingValues
     LaunchedEffect(scanned) {
         val product = scanned ?: return@LaunchedEffect
         val match = product.ingredient
-        name = match?.nameId ?: product.name
+        name = match?.name ?: product.name
         ingredientId = match?.id
         category = match?.category?.slug ?: category
         product.quantity?.let { quantity = formatQuantity(it) }
@@ -265,16 +265,16 @@ private fun Form(item: PantryItem?, vm: IngredientFormVm, padding: PaddingValues
                         if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Column(
                             Modifier.fillMaxWidth().clickable {
-                                name = s.nameId
+                                name = s.name
                                 ingredientId = s.id
                                 category = s.category.slug
                                 if (unit.isBlank()) unit = s.defaultUnit
                                 vm.clearSuggestions()
                             }.padding(horizontal = 16.dp, vertical = 10.dp),
                         ) {
-                            Text(s.nameId, style = MaterialTheme.typography.titleSmall)
+                            Text(s.name, style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "${s.nameEn} · ${s.category.nameId}",
+                                "${s.otherName} · ${s.category.name}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -288,7 +288,7 @@ private fun Form(item: PantryItem?, vm: IngredientFormVm, padding: PaddingValues
             Text(stringResource(R.string.category), style = MaterialTheme.typography.titleSmall)
             ChipRow(PaddingValues(0.dp)) {
                 categories.forEach { c ->
-                    SelectChip(c.nameId, category == c.slug) { category = c.slug }
+                    SelectChip(c.name, category == c.slug) { category = c.slug }
                 }
             }
         }

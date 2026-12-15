@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, parseDate, today, weekStartOf } from '../src/lib/dates';
+import { closestMatch, editDistance, matchesQuery } from '../src/lib/fuzzy';
 import { expiryStatus } from '../src/modules/pantry';
 import { computeMatch, dedupeKey, ingredientsMatch, isOptionalIngredient } from '../src/services/matching';
-import { lookupCatalog, translateQuery } from '../src/services/normalizer';
+import { lookupCatalog, lookupCatalogFuzzy, normalizeIngredients, translateQuery } from '../src/services/normalizer';
 import { mergeAndRank } from '../src/services/orchestrator';
 import { timerFromText, type RecipeData, type RecipeIngredientData } from '../src/services/recipeTypes';
 import { parseMeasure } from '../src/services/themealdb';
@@ -145,6 +146,43 @@ describe('normalizer', () => {
     expect(translateQuery('ayam goreng')).toBe('chicken fried');
     expect(translateQuery('sup bawang merah')).toBe('soup shallot');
     expect(translateQuery('pizza')).toBe('pizza');
+  });
+});
+
+describe('typo tolerance', () => {
+  it('counts substitutions, insertions and swapped letters as one edit', () => {
+    expect(editDistance('telor', 'telur')).toBe(1);
+    expect(editDistance('bawang', 'bwang')).toBe(1);
+    expect(editDistance('tomat', 'tomta')).toBe(1);
+    expect(editDistance('ayam', 'ikan')).toBeGreaterThan(1);
+  });
+
+  it('matches typed words with small typos, also while still typing', () => {
+    expect(matchesQuery('egg telur telur ayam eggs', 'telor')).toBe(true);
+    expect(matchesQuery('egg telur telur ayam eggs', 'telo')).toBe(true);
+    expect(matchesQuery('shallot bawang merah', 'bawnag merah')).toBe(true);
+    expect(matchesQuery('egg telur', 'tahu')).toBe(false);
+    // Very short words must be exact: one letter changes them too much.
+    expect(matchesQuery('salt garam', 'gar')).toBe(true);
+    expect(matchesQuery('rice nasi', 'kol')).toBe(false);
+  });
+
+  it('only picks a closest name when the match is unambiguous', () => {
+    const map = new Map([
+      ['sapi', 'beef'],
+      ['sawi', 'mustard greens'],
+      ['telur', 'egg'],
+    ]);
+    expect(closestMatch('telor', map)).toBe('egg');
+    expect(closestMatch('sapu', map)).toBe('beef');
+    expect(closestMatch('sabi', map)).toBeUndefined();
+  });
+
+  it('maps typos of catalog names to the catalog entry', async () => {
+    expect(lookupCatalog('telor')).toBeUndefined();
+    expect(lookupCatalogFuzzy('telor')).toBe('egg');
+    expect(await normalizeIngredients(['Telor'])).toEqual(['egg']);
+    expect(translateQuery('nasi goreng telor')).toContain('egg');
   });
 });
 
