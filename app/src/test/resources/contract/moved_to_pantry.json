@@ -1,35 +1,35 @@
 {
   "moved": 1,
   "list": {
-    "id": "2caa4b08-4c29-4a45-9988-2d7424678c70",
-    "userId": "dddeb5fd-bbc4-48a1-9402-374403b4e538",
+    "id": "a6c22c03-e06a-448c-8c65-1dd430da5dfc",
+    "userId": "576d1b67-d65b-4320-a576-a3d3f41efaed",
     "name": "Daftar Belanja",
-    "createdAt": "2026-12-11T05:14:25.175Z",
-    "updatedAt": "2026-12-11T05:14:25.175Z",
+    "createdAt": "2026-12-15T10:22:34.862Z",
+    "updatedAt": "2026-12-15T10:22:34.862Z",
     "items": [
       {
-        "id": "2ff5e49a-dfb6-4682-81d5-508917377e21",
-        "listId": "2caa4b08-4c29-4a45-9988-2d7424678c70",
+        "id": "e1ad6882-9651-496f-860a-410fe0e53409",
+        "listId": "a6c22c03-e06a-448c-8c65-1dd430da5dfc",
         "name": "chicken",
         "quantity": 500,
         "unit": "g",
         "category": "Daging & Unggas",
         "isPurchased": false,
         "recipeKey": "mealdb-52772",
-        "createdAt": "2026-12-11T05:14:25.670Z",
-        "updatedAt": "2026-12-11T05:14:25.670Z"
+        "createdAt": "2026-12-15T10:22:35.317Z",
+        "updatedAt": "2026-12-15T10:22:35.317Z"
       },
       {
-        "id": "ed21587a-a8b8-48b3-86bc-44dea704274f",
-        "listId": "2caa4b08-4c29-4a45-9988-2d7424678c70",
+        "id": "9014a2b5-0af0-4d27-9d37-6b33eb4d09c9",
+        "listId": "a6c22c03-e06a-448c-8c65-1dd430da5dfc",
         "name": "soy sauce",
         "quantity": 0.75,
         "unit": "cup",
         "category": "Saus & Minyak",
         "isPurchased": false,
         "recipeKey": "mealdb-52772",
-        "createdAt": "2026-12-11T05:14:25.670Z",
-        "updatedAt": "2026-12-11T05:14:25.670Z"
+        "createdAt": "2026-12-15T10:22:35.317Z",
+        "updatedAt": "2026-12-15T10:22:35.317Z"
       }
     ]
   }

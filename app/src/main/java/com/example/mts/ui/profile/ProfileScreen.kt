@@ -28,6 +28,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DarkMode
+import com.example.mts.ui.common.AppTheme
+import com.example.mts.ui.common.chooseTheme
+import com.example.mts.ui.common.chosenTheme
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
@@ -164,6 +169,7 @@ fun ProfileScreen(
     var editingName by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
     var choosingLanguage by remember { mutableStateOf(false) }
+    var choosingTheme by remember { mutableStateOf(false) }
 
     when (val current = state) {
         Load.Loading -> LoadingState()
@@ -215,6 +221,7 @@ fun ProfileScreen(
                 MenuRow(Icons.Filled.History, stringResource(R.string.scan_history), onHistory)
                 MenuRow(Icons.Filled.ManageAccounts, stringResource(R.string.account_security), onAccount)
                 MenuRow(Icons.Filled.Language, stringResource(R.string.language), { choosingLanguage = true })
+                MenuRow(Icons.Filled.DarkMode, stringResource(R.string.theme), { choosingTheme = true })
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 MenuRow(Icons.AutoMirrored.Filled.Logout, stringResource(R.string.logout), { confirmLogout = true })
             }
@@ -239,6 +246,10 @@ fun ProfileScreen(
                 LanguageDialog(onDismiss = { choosingLanguage = false })
             }
 
+            if (choosingTheme) {
+                ThemeDialog(onDismiss = { choosingTheme = false })
+            }
+
             if (confirmLogout) {
                 AlertDialog(
                     onDismissRequest = { confirmLogout = false },
@@ -255,6 +266,47 @@ fun ProfileScreen(
             }
         }
     }
+}
+
+/** Picks light, dark or the phone's theme; the screen is recreated in the new theme right away. */
+@Composable
+private fun ThemeDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val current = remember { chosenTheme(context) }
+    val options = listOf(
+        AppTheme.SYSTEM to stringResource(R.string.theme_system),
+        AppTheme.LIGHT to stringResource(R.string.theme_light),
+        AppTheme.DARK to stringResource(R.string.theme_dark),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.theme)) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                options.forEach { (theme, label) ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = theme == current,
+                                role = Role.RadioButton,
+                                onClick = {
+                                    onDismiss()
+                                    if (theme != current) chooseTheme(context, theme)
+                                },
+                            )
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = theme == current, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** Picks the app language; the screen is recreated in the new language right away. */

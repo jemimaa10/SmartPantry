@@ -270,6 +270,10 @@
     <string name="remove_photo">Remove profile photo</string>
     <string name="language">Language</string>
     <string name="language_system">Use phone language</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">Use phone theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="account_security">Account &amp; security</string>
     <string name="change_password">Change password</string>
     <string name="set_password">Create a password</string>
@@ -301,6 +305,16 @@
 
     <!-- Notifications -->
     <string name="notif_channel">Pantry reminders</string>
-    <string name="notif_expiry_title">%1$d ingredients expiring soon</string>
+    <plurals name="notif_expiry_title">
+        <item quantity="one">%1$d ingredient expiring soon</item>
+        <item quantity="other">%1$d ingredients expiring soon</item>
+    </plurals>
+    <plurals name="notif_expired_title">
+        <item quantity="one">%1$d ingredient has expired</item>
+        <item quantity="other">%1$d ingredients have expired</item>
+    </plurals>
+    <string name="notif_expiry_expired">Expired: %1$s</string>
+    <string name="notif_expiry_today">Expires today: %1$s</string>
+    <string name="notif_expiry_soon">Expiring soon: %1$s</string>
     <string name="notif_meal_title">Today\'s meal plan</string>
 </resources>

@@ -1,12 +1,12 @@
 {
-  "id": "42a6e621-75a2-48d6-8557-e429e1ab7427",
-  "listId": "2caa4b08-4c29-4a45-9988-2d7424678c70",
+  "id": "33cfc67f-e853-49a4-8934-8126b93b98b2",
+  "listId": "a6c22c03-e06a-448c-8c65-1dd430da5dfc",
   "name": "Beras",
   "quantity": null,
   "unit": "kg",
   "category": "Beras & Biji-bijian",
   "isPurchased": true,
   "recipeKey": null,
-  "createdAt": "2026-12-11T05:14:25.583Z",
-  "updatedAt": "2026-12-11T05:14:25.610Z"
+  "createdAt": "2026-12-15T10:22:35.218Z",
+  "updatedAt": "2026-12-15T10:22:35.241Z"
 }

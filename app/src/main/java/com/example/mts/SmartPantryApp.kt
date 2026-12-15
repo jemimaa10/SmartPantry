@@ -11,6 +11,7 @@ import com.example.mts.data.TokenStore
 import com.example.mts.data.createApi
 import com.example.mts.data.createHttpClient
 import com.example.mts.data.failureText
+import com.example.mts.ui.common.applySavedTheme
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +34,7 @@ class SmartPantryApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        applySavedTheme(this)
         failureText = { offline -> getString(if (offline) R.string.error_offline else R.string.error_generic) }
         // Saved responses belong to one account; drop them whenever the account changes.
         scope.launch {

@@ -273,6 +273,10 @@
     <string name="language_system">Ikuti bahasa HP</string>
     <string name="language_indonesian" translatable="false">Bahasa Indonesia</string>
     <string name="language_english" translatable="false">English</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Ikuti tema HP</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
     <string name="account_security">Akun &amp; keamanan</string>
     <string name="change_password">Ganti kata sandi</string>
     <string name="set_password">Buat kata sandi</string>
@@ -304,6 +308,14 @@
 
     <!-- Notifications -->
     <string name="notif_channel">Pengingat pantry</string>
-    <string name="notif_expiry_title">%1$d bahan hampir kedaluwarsa</string>
+    <plurals name="notif_expiry_title">
+        <item quantity="other">%1$d bahan hampir kedaluwarsa</item>
+    </plurals>
+    <plurals name="notif_expired_title">
+        <item quantity="other">%1$d bahan sudah kedaluwarsa</item>
+    </plurals>
+    <string name="notif_expiry_expired">Sudah kedaluwarsa: %1$s</string>
+    <string name="notif_expiry_today">Kedaluwarsa hari ini: %1$s</string>
+    <string name="notif_expiry_soon">Segera kedaluwarsa: %1$s</string>
     <string name="notif_meal_title">Rencana makan hari ini</string>
 </resources>
