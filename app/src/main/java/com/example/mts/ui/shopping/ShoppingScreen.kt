@@ -1,6 +1,7 @@
 package com.example.mts.ui.shopping
 
 import android.app.Application
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.AlertDialog
@@ -97,10 +99,12 @@ class ShoppingVm(app: Application) : BaseVm(app) {
         load()
     }
 
-    fun deleteItem(list: ShoppingList, item: ShoppingItem) = act {
-        api.deleteShoppingItem(list.id, item.id)
-        load()
-    }
+    fun deleteItem(list: ShoppingList, item: ShoppingItem, message: String) = deleteWithUndo(
+        id = item.id,
+        message = message,
+        delete = { api.deleteShoppingItem(list.id, item.id) },
+        afterDelete = ::load,
+    )
 
     fun addList(name: String) = act {
         api.addShoppingList(ShoppingListRequest(name.trim()))
@@ -124,6 +128,7 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingVm = viewModel()) {
     CollectMessages(vm)
     OnResume { vm.load() }
     val state by vm.state.collectAsState()
+    val hidden by vm.hidden.collectAsState()
     var selectedId by remember { mutableStateOf<String?>(null) }
     var creatingList by remember { mutableStateOf(false) }
     var listName by remember { mutableStateOf("") }
@@ -134,11 +139,25 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingVm = viewModel()) {
     val list = lists.firstOrNull { it.id == selectedId } ?: lists.firstOrNull()
     val resources = LocalContext.current.resources
     val movedMessage = { count: Int -> resources.getQuantityString(R.plurals.moved_to_pantry, count, count) }
+    val context = LocalContext.current
+    val toBuy = list?.items.orEmpty().filter { !it.isPurchased && it.id !in hidden }
+    val shareTitle = stringResource(R.string.share_list)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             BackBar(stringResource(R.string.shopping_list), onBack) {
+                if (list != null && toBuy.isNotEmpty()) {
+                    IconButton(onClick = {
+                        val send = Intent(Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(Intent.EXTRA_SUBJECT, list.name)
+                            .putExtra(Intent.EXTRA_TEXT, shoppingListText(list.name, toBuy))
+                        context.startActivity(Intent.createChooser(send, shareTitle))
+                    }) {
+                        Icon(Icons.Filled.Share, shareTitle)
+                    }
+                }
                 IconButton(onClick = { creatingList = true }) {
                     Icon(Icons.Filled.PlaylistAdd, stringResource(R.string.new_list))
                 }
@@ -161,18 +180,19 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingVm = viewModel()) {
                 Load.Loading -> LoadingState()
                 is Load.Failed -> ErrorState(current.message, vm::load)
                 is Load.Ready -> if (list != null) {
-                    val groups = list.items
+                    val shown = list.items.filter { it.id !in hidden }
+                    val groups = shown
                         .filter { !it.isPurchased }
                         .groupBy { it.category ?: "" }
                         .toSortedMap()
-                    val purchased = list.items.filter { it.isPurchased }
+                    val purchased = shown.filter { it.isPurchased }
 
                     LazyColumn(
                         Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (list.items.isEmpty()) {
+                        if (shown.isEmpty()) {
                             item {
                                 EmptyState(
                                     Icons.Filled.ShoppingCart,
@@ -186,7 +206,7 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingVm = viewModel()) {
                                 item { Text(category, style = MaterialTheme.typography.titleSmall) }
                             }
                             items(items, key = { it.id }) { item ->
-                                ItemRow(item, { vm.togglePurchased(list, item) }, { editing = item }, { vm.deleteItem(list, item) })
+                                ItemRow(item, { vm.togglePurchased(list, item) }, { editing = item }, { vm.deleteItem(list, item, resources.getString(R.string.item_deleted, item.name)) })
                             }
                         }
                         if (purchased.isNotEmpty()) {
@@ -201,7 +221,7 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingVm = viewModel()) {
                                 }
                             }
                             items(purchased, key = { it.id }) { item ->
-                                ItemRow(item, { vm.togglePurchased(list, item) }, { editing = item }, { vm.deleteItem(list, item) })
+                                ItemRow(item, { vm.togglePurchased(list, item) }, { editing = item }, { vm.deleteItem(list, item, resources.getString(R.string.item_deleted, item.name)) })
                             }
                         }
                     }
@@ -272,6 +292,16 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingVm = viewModel()) {
                 },
             )
         }
+    }
+}
+
+/** The items still to buy as plain text for a chat app: the list name, then one line per item. */
+internal fun shoppingListText(listName: String, items: List<ShoppingItem>): String = buildString {
+    append(listName)
+    items.forEach { item ->
+        val amount = listOfNotNull(item.quantity?.let(::formatQuantity), item.unit?.takeIf { it.isNotBlank() }).joinToString(" ")
+        append("\n- ").append(item.name)
+        if (amount.isNotEmpty()) append(" (").append(amount).append(')')
     }
 }
 

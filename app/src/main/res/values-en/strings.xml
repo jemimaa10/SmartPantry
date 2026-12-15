@@ -88,8 +88,15 @@
     <string name="find_recipes_with">Find recipes (%1$d)</string>
     <string name="pantry_empty_title">No ingredients yet</string>
     <string name="pantry_empty_body">Scan or add ingredients to get started.</string>
-    <string name="delete_ingredient_title">Delete ingredient?</string>
-    <string name="delete_ingredient_body">%1$s will be removed from your pantry.</string>
+    <string name="share_list">Share list</string>
+    <string name="widget_title">Expiring soon</string>
+    <string name="widget_description">The pantry items closest to their expiry date</string>
+    <string name="widget_empty">Everything is still fresh.</string>
+    <string name="widget_signed_out">Sign in to Tastie to see your items.</string>
+    <string name="widget_error">Couldn\'t load. Tap to open Tastie.</string>
+    <string name="widget_more">+%1$d more</string>
+    <string name="undo">Undo</string>
+    <string name="item_deleted">%1$s deleted</string>
     <string name="ingredient_name">Ingredient name</string>
     <string name="ingredient_name_hint">e.g. eggs, shallots</string>
     <string name="expiry_date">Expiry date</string>

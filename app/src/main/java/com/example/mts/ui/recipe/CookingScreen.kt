@@ -159,6 +159,7 @@ class CookingVm(app: Application, handle: SavedStateHandle) : BaseVm(app) {
         timers.value.forEach { (step, timer) ->
             if (timer.endsAt != null && timer.endsAt > now) CookingTimerAlarm.cancel(pantryApp, alarmId(step))
         }
+        super.onCleared()
     }
 }
 

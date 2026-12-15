@@ -26,7 +26,8 @@ private const val API_CACHE_BYTES = 20L * 1024 * 1024
 class SmartPantryApp : Application(), SingletonImageLoader.Factory {
     private val httpClient by lazy { createHttpClient() }
     private val apiCache by lazy { Cache(File(cacheDir, "api"), API_CACHE_BYTES) }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** Outlives every screen: work started here (like a delete after its undo window) is not cancelled on navigation. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val tokens by lazy { TokenStore(this) }
     val connectivity = Connectivity()

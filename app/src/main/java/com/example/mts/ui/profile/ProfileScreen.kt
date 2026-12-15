@@ -270,7 +270,7 @@ fun ProfileScreen(
 
 /** Picks light, dark or the phone's theme; the screen is recreated in the new theme right away. */
 @Composable
-private fun ThemeDialog(onDismiss: () -> Unit) {
+internal fun ThemeDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val current = remember { chosenTheme(context) }
     val options = listOf(

@@ -89,8 +89,15 @@
     <string name="find_recipes_with">Cari resep (%1$d)</string>
     <string name="pantry_empty_title">Belum ada bahan</string>
     <string name="pantry_empty_body">Scan atau tambahkan bahan untuk mulai.</string>
-    <string name="delete_ingredient_title">Hapus bahan?</string>
-    <string name="delete_ingredient_body">%1$s akan dihapus dari pantry.</string>
+    <string name="share_list">Bagikan daftar</string>
+    <string name="widget_title">Hampir kedaluwarsa</string>
+    <string name="widget_description">Bahan pantry yang paling dekat tanggal kedaluwarsanya</string>
+    <string name="widget_empty">Semua bahan masih aman.</string>
+    <string name="widget_signed_out">Masuk ke Tastie untuk melihat bahanmu.</string>
+    <string name="widget_error">Belum bisa memuat. Ketuk untuk membuka Tastie.</string>
+    <string name="widget_more">+%1$d lainnya</string>
+    <string name="undo">Urungkan</string>
+    <string name="item_deleted">%1$s dihapus</string>
     <string name="ingredient_name">Nama bahan</string>
     <string name="ingredient_name_hint">Contoh: telur, bawang merah</string>
     <string name="expiry_date">Tanggal kedaluwarsa</string>

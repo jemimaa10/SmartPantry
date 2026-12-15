@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
@@ -36,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -46,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -80,10 +79,12 @@ class PantryVm(app: Application) : BaseVm(app) {
         act { if (categories.value.isEmpty()) categories.value = api.categories() }
     }
 
-    fun delete(item: PantryItem) = act {
-        api.deletePantryItem(item.id)
-        load()
-    }
+    fun delete(item: PantryItem, message: String) = deleteWithUndo(
+        id = item.id,
+        message = message,
+        delete = { api.deletePantryItem(item.id) },
+        afterDelete = ::load,
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -98,10 +99,11 @@ fun PantryScreen(
     OnResume { vm.load() }
     val state by vm.state.collectAsState()
     val categories by vm.categories.collectAsState()
+    val hidden by vm.hidden.collectAsState()
+    val resources = LocalContext.current.resources
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf(setOf<String>()) }
-    var pendingDelete by remember { mutableStateOf<PantryItem?>(null) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -155,7 +157,8 @@ fun PantryScreen(
                 is Load.Failed -> ErrorState(current.message, vm::load)
                 is Load.Ready -> {
                     val visible = current.value.filter {
-                        (category == null || it.category.slug == category) &&
+                        it.id !in hidden &&
+                            (category == null || it.category.slug == category) &&
                             matchesSearch("${it.name} ${it.nameEn}", query)
                     }
                     if (visible.isEmpty()) {
@@ -180,7 +183,7 @@ fun PantryScreen(
                                         selected = if (item.nameEn in selected) selected - item.nameEn else selected + item.nameEn
                                     },
                                     onEdit = { onEdit(item.id) },
-                                    onDelete = { pendingDelete = item },
+                                    onDelete = { vm.delete(item, resources.getString(R.string.item_deleted, item.name)) },
                                 )
                             }
                         }
@@ -188,23 +191,6 @@ fun PantryScreen(
                 }
             }
         }
-    }
-
-    pendingDelete?.let { item ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text(stringResource(R.string.delete_ingredient_title)) },
-            text = { Text(stringResource(R.string.delete_ingredient_body, item.name)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.delete(item)
-                    pendingDelete = null
-                }) { Text(stringResource(R.string.delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
     }
 }
 
