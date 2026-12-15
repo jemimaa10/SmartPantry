@@ -96,6 +96,15 @@
     <string name="widget_signed_out">Masuk ke Tastie untuk melihat bahanmu.</string>
     <string name="widget_error">Belum bisa memuat. Ketuk untuk membuka Tastie.</string>
     <string name="widget_more">+%1$d lainnya</string>
+    <string name="intro_pantry_title">Semua bahan di satu tempat</string>
+    <string name="intro_pantry_body">Catat isi dapurmu, lengkap dengan jumlah dan tanggal kedaluwarsa. Bisa juga lewat foto atau scan barcode.</string>
+    <string name="intro_recipes_title">Masak dari yang ada</string>
+    <string name="intro_recipes_body">Tastie mencarikan resep dari bahan yang kamu punya, lalu memandumu langkah demi langkah.</string>
+    <string name="intro_expiry_title">Tidak ada yang terbuang</string>
+    <string name="intro_expiry_body">Dapat pengingat sebelum bahan kedaluwarsa, plus rencana makan dan daftar belanja mingguan.</string>
+    <string name="intro_skip">Lewati</string>
+    <string name="intro_next">Lanjut</string>
+    <string name="intro_start">Mulai</string>
     <string name="undo">Urungkan</string>
     <string name="item_deleted">%1$s dihapus</string>
     <string name="ingredient_name">Nama bahan</string>

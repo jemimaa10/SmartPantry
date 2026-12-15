@@ -65,7 +65,10 @@ import com.example.mts.R
 import com.example.mts.SmartPantryApp
 import com.example.mts.ui.auth.ForgotScreen
 import com.example.mts.ui.auth.LoginScreen
+import com.example.mts.ui.auth.OnboardingScreen
 import com.example.mts.ui.auth.RegisterScreen
+import com.example.mts.ui.auth.markOnboardingSeen
+import com.example.mts.ui.auth.onboardingSeen
 import com.example.mts.ui.common.LocalSnackbar
 import com.example.mts.ui.common.LoadingState
 import com.example.mts.ui.discover.DiscoverScreen
@@ -147,8 +150,17 @@ fun SmartPantryRoot(openTarget: MutableStateFlow<String?>) {
 
 @Composable
 private fun AuthFlow() {
+    val context = LocalContext.current
     val nav = rememberNavController()
-    NavHost(nav, startDestination = "login") {
+    // First launch: a short intro before the login screen; never again once finished or skipped.
+    val start = remember { if (onboardingSeen(context)) "login" else "intro" }
+    NavHost(nav, startDestination = start) {
+        composable("intro") {
+            OnboardingScreen(onDone = {
+                markOnboardingSeen(context)
+                nav.navigate("login") { popUpTo("intro") { inclusive = true } }
+            })
+        }
         composable("login") {
             LoginScreen(onRegister = { nav.navigate("register") }, onForgot = { nav.navigate("forgot") })
         }

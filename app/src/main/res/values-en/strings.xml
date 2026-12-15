@@ -95,6 +95,15 @@
     <string name="widget_signed_out">Sign in to Tastie to see your items.</string>
     <string name="widget_error">Couldn\'t load. Tap to open Tastie.</string>
     <string name="widget_more">+%1$d more</string>
+    <string name="intro_pantry_title">Your whole pantry in one place</string>
+    <string name="intro_pantry_body">Track what is in your kitchen, with amounts and expiry dates. Add items from a photo or a barcode scan too.</string>
+    <string name="intro_recipes_title">Cook with what you have</string>
+    <string name="intro_recipes_body">Tastie finds recipes from the ingredients you own, then guides you step by step.</string>
+    <string name="intro_expiry_title">Waste nothing</string>
+    <string name="intro_expiry_body">Get reminded before food expires, and plan your meals and weekly shopping.</string>
+    <string name="intro_skip">Skip</string>
+    <string name="intro_next">Next</string>
+    <string name="intro_start">Get started</string>
     <string name="undo">Undo</string>
     <string name="item_deleted">%1$s deleted</string>
     <string name="ingredient_name">Ingredient name</string>

@@ -1,5 +1,29 @@
 # Tastie
 
+[![CI](https://github.com/jemimaa10/SmartPantry/actions/workflows/ci.yml/badge.svg)](https://github.com/jemimaa10/SmartPantry/actions/workflows/ci.yml)
+
+Aplikasi Android untuk mengelola isi dapur: catat bahan, temukan resep dari bahan yang ada, dan dapat pengingat
+sebelum bahan kedaluwarsa. Backend-nya REST API (Node.js, Express, Prisma, MySQL) di folder `backend`.
+
+<p>
+  <img src="docs/screenshots/intro-light.png" width="240" alt="Layar pengenalan, mode terang">
+  <img src="docs/screenshots/intro-dark.png" width="240" alt="Layar pengenalan, mode gelap">
+</p>
+
+## Fitur
+
+- **Pantry**: catat bahan beserta jumlah, kategori, dan tanggal kedaluwarsa (tiap tanggal disimpan sebagai batch
+  sendiri). Tambah bahan lewat foto (dikenali AI) atau scan barcode. Pencarian tetap ketemu walau ada salah ketik.
+- **Resep**: cari resep dari bahan yang dimiliki, buat resep dengan AI, simpan ke favorit dan koleksi, lalu masak
+  dengan mode langkah demi langkah lengkap dengan timer. Setelah selesai, jumlah bahan di pantry ikut dikurangi.
+- **Pelacak kedaluwarsa**: daftar bahan yang sudah atau hampir kedaluwarsa, notifikasi tiap pagi, dan widget home
+  screen.
+- **Rencana makan & belanja**: rencana menu mingguan, daftar belanja otomatis, bagikan daftar ke WhatsApp, dan
+  pindahkan barang yang sudah dibeli ke pantry.
+- **Akun**: daftar dengan email atau Google, reset dan ganti password, foto profil, serta preferensi diet dan alergi.
+- **Tampilan**: Bahasa Indonesia atau Inggris, mode terang atau gelap (atau ikuti HP), ikon bertema di Android 13+,
+  hapus dengan Urungkan, dan tetap bisa dibuka saat offline.
+
 ## 1. Siapkan database
 
 Buka MySQL, lalu jalankan:
@@ -143,5 +167,16 @@ smartpantry.keyPassword=...
 Lalu jalankan `.\gradlew.bat assembleRelease`. Tanpa baris `smartpantry.keystore`, APK rilis dibuat tanpa tanda tangan.
 Build rilis memakai R8 (minify), jadi coba dulu APK-nya di HP sebelum dibagikan. Jangan lupa daftarkan SHA-1 keystore
 rilis di Google Cloud supaya login Google tetap jalan.
+
+## Tes
+
+```powershell
+cd backend; npm test; cd ..                  # tes backend (butuh database MySQL dari langkah 1)
+.\gradlew.bat testDebugUnitTest            # tes unit Android
+.\gradlew.bat connectedDebugAndroidTest    # tes UI, butuh emulator atau HP yang tersambung
+```
+
+Setiap push ke `main` juga menjalankan tes backend dan tes unit Android otomatis di GitHub Actions
+(`.github/workflows/ci.yml`).
 
 Dokumentasi endpoint API ada di [backend/API.md](backend/API.md).
