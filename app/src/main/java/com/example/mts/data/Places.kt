@@ -1,14 +1,18 @@
 package com.example.mts.data
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import androidx.core.os.CancellationSignal
+import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -18,8 +22,11 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.selects.select
@@ -48,7 +55,7 @@ data class Place(
     val cuisine: String?,
     val openingHours: String?,
     val distanceMeters: Double,
-    /** Its name holds every word of the dish being looked for. */
+    /** Its name or cuisine says it likely sells the dish being looked for (see [dishMatcher]). */
     val matchesDish: Boolean,
 )
 
@@ -104,16 +111,84 @@ private val fillerWords = setOf(
 internal fun dishWords(dish: String): List<String> =
     dish.lowercase().split(Regex("[^\\p{L}]+")).filter { it.length >= 3 && it !in fillerWords }.distinct()
 
+/**
+ * Many recipes have English titles ("Shrimp Fried Rice") while places in Indonesia go by
+ * local names ("Nasi Goreng Pak Kumis"). A dish named on the left is also looked for under
+ * the names on the right; an entry starting with "cuisine:" matches OpenStreetMap's cuisine
+ * tag instead, for places whose name does not say what they sell.
+ */
+private val dishAliases: List<Pair<String, List<String>>> = listOf(
+    "fried rice" to listOf("nasi goreng"),
+    "fried noodle" to listOf("mie goreng", "mi goreng", "bakmi"),
+    "mee goreng" to listOf("mie goreng", "mi goreng"),
+    "chow mein" to listOf("mie goreng", "bakmi"),
+    "chicken noodle" to listOf("mie ayam", "mi ayam", "bakmi ayam"),
+    "noodle" to listOf("cuisine:noodle"),
+    "meatball" to listOf("bakso"),
+    "satay" to listOf("sate"),
+    "fried chicken" to listOf("ayam goreng", "fried chicken", "cuisine:chicken"),
+    "grilled chicken" to listOf("ayam bakar"),
+    "chicken soup" to listOf("soto ayam", "sop ayam"),
+    "oxtail" to listOf("sop buntut", "buntut"),
+    "porridge" to listOf("bubur"),
+    "congee" to listOf("bubur"),
+    "rendang" to listOf("rendang", "padang"),
+    "curry" to listOf("kari", "gulai", "curry"),
+    "gado gado" to listOf("gado gado"),
+    "spring roll" to listOf("lumpia"),
+    "dumpling" to listOf("dimsum", "dim sum", "pangsit", "cuisine:dim_sum"),
+    "tofu" to listOf("tahu"),
+    "tempeh" to listOf("tempe"),
+    "seafood" to listOf("seafood", "cuisine:seafood"),
+    "pizza" to listOf("cuisine:pizza"),
+    "burger" to listOf("cuisine:burger"),
+    "sushi" to listOf("cuisine:sushi"),
+    "ramen" to listOf("cuisine:ramen"),
+    "steak" to listOf("cuisine:steak_house"),
+    "kebab" to listOf("cuisine:kebab"),
+    "donut" to listOf("cuisine:donut"),
+    "doughnut" to listOf("cuisine:donut"),
+    "pancake" to listOf("cuisine:pancake"),
+)
+
+/** How to tell, from a place's name or cuisine tag, that it likely sells a dish. */
+internal class DishMatcher(
+    /** Each entry: words that must all appear in the place's name. */
+    val namePhrases: List<List<String>>,
+    /** OpenStreetMap cuisine values. */
+    val cuisines: Set<String>,
+) {
+    fun matches(name: String, cuisineTag: String?): Boolean {
+        val lowerName = name.lowercase().replace('-', ' ')
+        val placeCuisines = cuisineTag.orEmpty().lowercase().split(';').map { it.trim() }.toSet()
+        return namePhrases.any { words -> words.all { it in lowerName } } || cuisines.any { it in placeCuisines }
+    }
+
+    val isEmpty get() = namePhrases.isEmpty() && cuisines.isEmpty()
+}
+
+internal fun dishMatcher(dish: String): DishMatcher {
+    val title = dish.lowercase().replace('-', ' ')
+    val phrases = mutableListOf<List<String>>()
+    val cuisines = mutableSetOf<String>()
+    dishWords(dish).takeIf { it.isNotEmpty() }?.let(phrases::add)
+    dishAliases.filter { (english, _) -> english in title }.forEach { (_, names) ->
+        names.forEach { name ->
+            if (name.startsWith("cuisine:")) cuisines += name.removePrefix("cuisine:") else phrases += name.split(' ')
+        }
+    }
+    return DishMatcher(phrases.distinct(), cuisines)
+}
+
 /** Named places only, those matching the dish first, then the nearest. */
 internal fun rankPlaces(response: OverpassResponse, here: LatLng, dish: String?): List<Place> {
-    val words = dish?.let(::dishWords).orEmpty()
+    val matcher = dish?.let(::dishMatcher)?.takeUnless { it.isEmpty }
     return response.elements.mapNotNull { element ->
         val name = (element.tags["name"] ?: element.tags["name:id"] ?: element.tags["name:en"])?.trim()
         val lat = element.lat ?: element.center?.lat
         val lon = element.lon ?: element.center?.lon
         if (name.isNullOrEmpty() || lat == null || lon == null) return@mapNotNull null
         val position = LatLng(lat, lon)
-        val lowerName = name.lowercase()
         Place(
             id = "${element.type}/${element.id}",
             name = name,
@@ -122,7 +197,7 @@ internal fun rankPlaces(response: OverpassResponse, here: LatLng, dish: String?)
             cuisine = element.tags["cuisine"]?.replace('_', ' ')?.replace(";", ", "),
             openingHours = element.tags["opening_hours"],
             distanceMeters = distanceMeters(here, position),
-            matchesDish = words.isNotEmpty() && words.all { it in lowerName },
+            matchesDish = matcher?.matches(name, element.tags["cuisine"]) == true,
         )
     }
         .distinctBy { it.id }
@@ -132,9 +207,10 @@ internal fun rankPlaces(response: OverpassResponse, here: LatLng, dish: String?)
 /** Looks places up in OpenStreetMap through the public Overpass API: free and without a key. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlacesClient(
+    // Public servers can queue a query for 40 seconds or more when busy.
     private val http: OkHttpClient = OkHttpClient.Builder()
-        .callTimeout(45, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
+        .callTimeout(90, TimeUnit.SECONDS)
+        .readTimeout(90, TimeUnit.SECONDS)
         .build(),
     /** Public servers of uneven health: a slow or broken one is backed up by the next. */
     private val endpoints: List<String> = listOf(
@@ -144,12 +220,58 @@ class PlacesClient(
         "https://overpass.private.coffee/api/interpreter",
     ),
     private val hedgeMillis: Long = 8_000,
+    /** Where answers are kept for [maxAgeMillis]; null keeps nothing. */
+    private val cacheDir: File? = null,
+    private val maxAgeMillis: Long = TimeUnit.HOURS.toMillis(24),
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    // Shared searches outlive the screen that started them, so a result still lands in the cache.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val inFlight = mutableMapOf<String, Deferred<OverpassResponse>>()
+
     /** Nearby places; widens the circle once when the first one finds almost nothing. */
     suspend fun nearby(kind: PlaceKind, here: LatLng, dish: String?): List<Place> {
-        val close = rankPlaces(fetch(overpassQuery(kind, here, NEAR_METERS)), here, dish)
+        // Queries start from a point rounded to about 100 m, so moving a little still hits the cache.
+        val anchor = LatLng(round3(here.lat), round3(here.lon))
+        val close = rankPlaces(cached(overpassQuery(kind, anchor, NEAR_METERS)), here, dish)
         if (close.size >= ENOUGH_PLACES) return close
-        return rankPlaces(fetch(overpassQuery(kind, here, WIDE_METERS)), here, dish)
+        return rankPlaces(cached(overpassQuery(kind, anchor, WIDE_METERS)), here, dish)
+    }
+
+    /**
+     * A recent saved answer, or else one search per query however many screens ask for it
+     * at once: the recipe screen's background check and the map then share one request.
+     */
+    internal suspend fun cached(query: String): OverpassResponse {
+        readCache(query)?.let { return it }
+        val search = synchronized(inFlight) {
+            inFlight.getOrPut(query) {
+                scope.async { fetch(query).also { writeCache(query, it) } }.also { started ->
+                    started.invokeOnCompletion { synchronized(inFlight) { inFlight.remove(query) } }
+                }
+            }
+        }
+        return search.await()
+    }
+
+    private fun cacheFile(query: String): File? {
+        val dir = cacheDir ?: return null
+        val digest = MessageDigest.getInstance("SHA-256").digest(query.toByteArray())
+        return File(dir, digest.joinToString("") { "%02x".format(it) } + ".json")
+    }
+
+    private fun readCache(query: String): OverpassResponse? {
+        val file = cacheFile(query)?.takeIf { it.isFile && clock() - it.lastModified() < maxAgeMillis } ?: return null
+        return runCatching { AppJson.decodeFromString<OverpassResponse>(file.readText()) }.getOrNull()
+    }
+
+    private fun writeCache(query: String, response: OverpassResponse) {
+        val file = cacheFile(query) ?: return
+        runCatching {
+            file.parentFile?.mkdirs()
+            file.writeText(AppJson.encodeToString(OverpassResponse.serializer(), response))
+            file.setLastModified(clock())
+        }
     }
 
     /**
@@ -206,6 +328,8 @@ class PlacesClient(
     }
 
     companion object {
+        private fun round3(value: Double) = Math.round(value * 1_000) / 1_000.0
+
         const val NEAR_METERS = 1_500
         const val WIDE_METERS = 5_000
         const val ENOUGH_PLACES = 5
@@ -229,6 +353,10 @@ private suspend fun Call.await(): String = suspendCancellableCoroutine { continu
         }
     })
 }
+
+fun hasLocationPermission(context: Context) =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
 /** Why the phone's position could not be found. */
 enum class LocationProblem { DISABLED, UNAVAILABLE }

@@ -3,6 +3,8 @@ package com.example.mts
 import com.example.mts.data.PlacesClient
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -10,11 +12,16 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /** The public Overpass servers misbehave in these ways; the client must get past each one. */
 class PlacesClientTest {
     private val servers = List(3) { MockWebServer().apply { start() } }
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     @After
     // A cancelled slow answer can keep a server busy; that is not what these tests check.
@@ -69,5 +76,38 @@ class PlacesClientTest {
         } catch (e: IOException) {
             assertEquals(3, servers.sumOf { it.requestCount })
         }
+    }
+
+    private fun cachingClient(now: () -> Long) = PlacesClient(
+        endpoints = listOf(servers[0].url("/api/interpreter").toString()),
+        cacheDir = folder.newFolder("places"),
+        maxAgeMillis = 60_000,
+        clock = now,
+    )
+
+    @Test
+    fun `a saved answer is reused until it is too old`() {
+        var now = 1_000_000L
+        val client = cachingClient { now }
+        servers[0].enqueue(json("First"))
+        servers[0].enqueue(json("Fresh"))
+
+        assertEquals("First", runBlocking { client.cached("q") }.elements.single().tags["name"])
+        now += 30_000
+        assertEquals("from the cache", "First", runBlocking { client.cached("q") }.elements.single().tags["name"])
+        assertEquals(1, servers[0].requestCount)
+
+        now += 60_000
+        assertEquals("Fresh", runBlocking { client.cached("q") }.elements.single().tags["name"])
+        assertEquals(2, servers[0].requestCount)
+    }
+
+    @Test
+    fun `screens asking at once share one search`() {
+        val client = cachingClient { 0L }
+        servers[0].enqueue(json("Shared").setBodyDelay(500, TimeUnit.MILLISECONDS))
+        val answers = runBlocking { List(3) { async { client.cached("q") } }.awaitAll() }
+        assertTrue(answers.all { it.elements.single().tags["name"] == "Shared" })
+        assertEquals(1, servers[0].requestCount)
     }
 }

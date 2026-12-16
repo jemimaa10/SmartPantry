@@ -5,7 +5,6 @@ import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.GradientDrawable
@@ -63,7 +62,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.SavedStateHandle
@@ -75,8 +73,8 @@ import com.example.mts.data.LatLng
 import com.example.mts.data.LocationProblem
 import com.example.mts.data.Place
 import com.example.mts.data.PlaceKind
-import com.example.mts.data.PlacesClient
 import com.example.mts.data.currentPosition
+import com.example.mts.data.hasLocationPermission
 import com.example.mts.ui.common.BackBar
 import com.example.mts.ui.common.BaseVm
 import com.example.mts.ui.common.ChipRow
@@ -92,6 +90,7 @@ import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
@@ -116,7 +115,7 @@ class NearbyVm(app: Application, handle: SavedStateHandle) : BaseVm(app) {
     val dish: String? = handle.get<String>("dish")?.takeIf { it.isNotBlank() }
     val kind = MutableStateFlow(if (handle.get<String>("mode") == "shop") PlaceKind.SHOP else PlaceKind.FOOD)
     val state = MutableStateFlow<NearbyState>(NearbyState.NeedsPermission)
-    private val places = PlacesClient()
+    private val places = pantryApp.places
     private var here: LatLng? = null
     private var search: Job? = null
 
@@ -162,10 +161,6 @@ class NearbyVm(app: Application, handle: SavedStateHandle) : BaseVm(app) {
         }
     }
 }
-
-private fun hasLocationPermission(context: Context) =
-    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
 /** "350 m" up to a kilometre, then "1.2 km" in the app's number format. */
 internal fun formatDistance(meters: Double, locale: Locale = Locale.getDefault()): String =
@@ -260,7 +255,13 @@ fun NearbyScreen(onBack: () -> Unit, vm: NearbyVm = viewModel()) {
                 }
                 is NearbyState.Searching -> {
                     PlacesMap(current.here, emptyList(), null) {}
-                    LoadingState(Modifier.weight(1f))
+                    // Busy public servers can take most of a minute: say so instead of looking stuck.
+                    var slow by remember(current) { mutableStateOf(false) }
+                    LaunchedEffect(current) {
+                        delay(10_000)
+                        slow = true
+                    }
+                    LoadingState(Modifier.weight(1f), label = if (slow) stringResource(R.string.nearby_slow) else null)
                 }
                 is NearbyState.SearchFailed -> {
                     PlacesMap(current.here, emptyList(), null) {}

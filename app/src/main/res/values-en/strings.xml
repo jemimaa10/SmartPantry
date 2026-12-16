@@ -123,7 +123,7 @@
     <string name="nearby_hours">Hours: %1$s</string>
     <string name="nearby_matches_dish">Matches the recipe</string>
     <string name="nearby_directions">Directions</string>
-    <string name="nearby_lazy_cook">Not cooking? Find it nearby</string>
+    <string name="nearby_lazy_cook">Not cooking? Find a place to eat</string>
     <string name="nearby_shops">Nearby shops</string>
     <string name="place_restaurant">Restaurant</string>
     <string name="place_fast_food">Fast food</string>
@@ -135,6 +135,11 @@
     <string name="place_butcher">Butcher</string>
     <string name="place_marketplace">Market</string>
     <string name="place_shop">Shop</string>
+    <string name="nearby_slow">The map server is slow, hang on a moment…</string>
+    <plurals name="nearby_sold_nearby">
+        <item quantity="one">Sold near you (%1$d place)</item>
+        <item quantity="other">Sold near you (%1$d places)</item>
+    </plurals>
     <string name="undo">Undo</string>
     <string name="item_deleted">%1$s deleted</string>
     <string name="ingredient_name">Ingredient name</string>

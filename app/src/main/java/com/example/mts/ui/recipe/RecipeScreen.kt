@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -45,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,13 +56,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mts.R
 import com.example.mts.data.FavoriteRequest
 import com.example.mts.data.MealPlanRequest
+import com.example.mts.data.PlaceKind
 import com.example.mts.data.RecipeDetail
 import com.example.mts.data.RecipeIngredient
 import com.example.mts.data.ShoppingItemInput
@@ -68,6 +73,8 @@ import com.example.mts.data.ShoppingItemsRequest
 import com.example.mts.data.ShoppingListRequest
 import com.example.mts.data.SubstituteRequest
 import com.example.mts.data.Substitution
+import com.example.mts.data.currentPosition
+import com.example.mts.data.hasLocationPermission
 import com.example.mts.ui.common.AiPill
 import com.example.mts.ui.common.BaseVm
 import com.example.mts.ui.common.ChipRow
@@ -92,7 +99,9 @@ import com.example.mts.ui.theme.Leaf
 import com.example.mts.ui.theme.LeafSoft
 import com.example.mts.ui.theme.Tomato
 import com.example.mts.ui.theme.TomatoSoft
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 class RecipeVm(app: Application, handle: SavedStateHandle) : BaseVm(app) {
     val key: String = checkNotNull(handle["key"])
@@ -100,6 +109,29 @@ class RecipeVm(app: Application, handle: SavedStateHandle) : BaseVm(app) {
     val substitutions = MutableStateFlow<Load<List<Substitution>>?>(null)
 
     fun load() = state.load(silent = true) { api.recipe(key) }
+
+    /** How many places nearby are named after this dish; null until known, or when location is not allowed. */
+    val soldNearby = MutableStateFlow<Int?>(null)
+    private var nearbyChecked = false
+
+    /**
+     * Looks, quietly, for places named after [dish], only if location is already allowed: the
+     * recipe never asks for it. The search lands in the shared cache, so the map opens at once.
+     */
+    fun checkNearby(dish: String) {
+        if (nearbyChecked || !hasLocationPermission(pantryApp)) return
+        nearbyChecked = true
+        viewModelScope.launch {
+            val here = currentPosition(pantryApp).position ?: return@launch
+            try {
+                soldNearby.value = pantryApp.places.nearby(PlaceKind.FOOD, here, dish).count { it.matchesDish }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // No answer: the button keeps its general wording.
+            }
+        }
+    }
 
     fun toggleFavorite(recipe: RecipeDetail, added: String, removed: String) = act {
         val favoriteId = recipe.favoriteId
@@ -184,6 +216,8 @@ private fun Detail(
     var servings by remember(recipe.key) { mutableIntStateOf(baseServings ?: 1) }
     val scale = if (baseServings != null) servings.toDouble() / baseServings else 1.0
     val substitutions by vm.substitutions.collectAsState()
+    val soldNearby by vm.soldNearby.collectAsState()
+    LaunchedEffect(recipe.key) { vm.checkNearby(recipe.title) }
     var planning by remember { mutableStateOf(false) }
     val favoriteAdded = stringResource(R.string.favorite_added)
     val favoriteRemoved = stringResource(R.string.favorite_removed)
@@ -240,7 +274,6 @@ private fun Detail(
                     if (hasUnavailable) {
                         SelectChip(stringResource(R.string.find_substitutes), false) { vm.loadSubstitutions(recipe) }
                     }
-                    SelectChip(stringResource(R.string.nearby_lazy_cook), false) { onNearby(recipe.title) }
                 }
 
                 Section(stringResource(R.string.ingredients)) {
@@ -291,14 +324,32 @@ private fun Detail(
             }
         }
 
-        if (recipe.instructions.isNotEmpty()) {
-            Button(
-                onClick = { onCook(recipe.key, servings) },
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp).height(52.dp),
+        // Always in view under the recipe: cook it, or find somewhere nearby that sells it.
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = { onNearby(recipe.title) },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
-                Icon(Icons.Filled.PlayArrow, null)
+                Icon(Icons.Filled.Storefront, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.start_cooking))
+                val count = soldNearby ?: 0
+                Text(
+                    if (count > 0) pluralStringResource(R.plurals.nearby_sold_nearby, count, count)
+                    else stringResource(R.string.nearby_lazy_cook),
+                )
+            }
+            if (recipe.instructions.isNotEmpty()) {
+                Button(
+                    onClick = { onCook(recipe.key, servings) },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) {
+                    Icon(Icons.Filled.PlayArrow, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.start_cooking))
+                }
             }
         }
     }

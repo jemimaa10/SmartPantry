@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.example.mts.data.Api
 import com.example.mts.data.Connectivity
+import com.example.mts.data.PlacesClient
 import com.example.mts.data.TokenStore
 import com.example.mts.data.createApi
 import com.example.mts.data.createHttpClient
@@ -32,6 +33,9 @@ class SmartPantryApp : Application(), SingletonImageLoader.Factory {
     val tokens by lazy { TokenStore(this) }
     val connectivity = Connectivity()
     val api: Api by lazy { createApi(tokens, httpClient, apiCache, connectivity) }
+
+    /** Nearby places from OpenStreetMap, shared so every screen uses one cache. */
+    val places by lazy { PlacesClient(cacheDir = File(cacheDir, "places")) }
 
     override fun onCreate() {
         super.onCreate()

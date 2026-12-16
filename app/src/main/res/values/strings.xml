@@ -124,7 +124,7 @@
     <string name="nearby_hours">Jam buka: %1$s</string>
     <string name="nearby_matches_dish">Cocok dengan resep</string>
     <string name="nearby_directions">Rute</string>
-    <string name="nearby_lazy_cook">Males masak? Cari di dekatmu</string>
+    <string name="nearby_lazy_cook">Males masak? Cari tempat makan</string>
     <string name="nearby_shops">Toko terdekat</string>
     <string name="place_restaurant">Restoran</string>
     <string name="place_fast_food">Warung / cepat saji</string>
@@ -137,6 +137,10 @@
     <string name="place_marketplace">Pasar</string>
     <string name="place_shop">Toko</string>
     <string name="osm_attribution" translatable="false">© OpenStreetMap contributors</string>
+    <string name="nearby_slow">Server peta sedang lambat, tunggu sebentar…</string>
+    <plurals name="nearby_sold_nearby">
+        <item quantity="other">Dijual di dekatmu (%1$d tempat)</item>
+    </plurals>
     <string name="undo">Urungkan</string>
     <string name="item_deleted">%1$s dihapus</string>
     <string name="ingredient_name">Nama bahan</string>

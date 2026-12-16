@@ -4,6 +4,7 @@ import com.example.mts.data.AppJson
 import com.example.mts.data.LatLng
 import com.example.mts.data.OverpassResponse
 import com.example.mts.data.PlaceKind
+import com.example.mts.data.dishMatcher
 import com.example.mts.data.dishWords
 import com.example.mts.data.distanceMeters
 import com.example.mts.data.overpassQuery
@@ -79,5 +80,24 @@ class PlacesTest {
         assertEquals("350 m", formatDistance(347.0, Locale.US))
         assertEquals("1.2 km", formatDistance(1_234.0, Locale.US))
         assertEquals("1,2 km", formatDistance(1_234.0, Locale.forLanguageTag("id")))
+    }
+
+    @Test
+    fun `english recipe titles also find places under their local names`() {
+        val friedRice = dishMatcher("Shrimp Fried Rice")
+        assertTrue(friedRice.matches("Nasi Goreng Kambing Kebon Sirih", null))
+        assertFalse(friedRice.matches("Nasi Uduk Ibu Yati", null))
+
+        val meatballs = dishMatcher("Swedish Meatballs")
+        assertTrue(meatballs.matches("Bakso Lapangan Tembak", null))
+
+        val noodles = dishMatcher("Chicken Noodle Soup")
+        assertTrue(noodles.matches("Mie Ayam Gajah Mada", null))
+        // A place whose name says nothing, but whose cuisine tag does.
+        assertTrue(noodles.matches("Golden Bowl", "chinese;noodle"))
+
+        assertTrue(dishMatcher("Homemade Pizza Margherita").matches("Pizza Hut", "pizza"))
+        assertTrue(dishMatcher("Gado-Gado").matches("Gado Gado Boplo", null))
+        assertFalse(dishMatcher("Zucchini Chicken Omelette").matches("CFC", "chicken"))
     }
 }
