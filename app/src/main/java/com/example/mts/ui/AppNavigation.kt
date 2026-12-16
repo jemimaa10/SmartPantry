@@ -77,6 +77,7 @@ import com.example.mts.ui.expiry.ExpiryScreen
 import com.example.mts.ui.expiry.HistoryScreen
 import com.example.mts.ui.favorites.FavoritesScreen
 import com.example.mts.ui.home.HomeScreen
+import com.example.mts.ui.nearby.NearbyScreen
 import com.example.mts.ui.pantry.IngredientFormScreen
 import com.example.mts.ui.pantry.PantryScreen
 import com.example.mts.ui.planner.MealPickerScreen
@@ -319,6 +320,7 @@ private fun MainFlow(openTarget: MutableStateFlow<String?>) {
                     RecipeScreen(
                         onBack = { nav.popBackStack() },
                         onCook = { key, servings -> nav.navigate("cook/$key?servings=$servings") },
+                        onNearby = { dish -> nav.navigate("nearby?mode=food&dish=${Uri.encode(dish)}") },
                     )
                 }
                 composable(
@@ -329,7 +331,16 @@ private fun MainFlow(openTarget: MutableStateFlow<String?>) {
                     ),
                 ) { CookingScreen(onExit = { nav.popBackStack() }) }
                 composable("favorites") { FavoritesScreen(onBack = { nav.popBackStack() }, onRecipe = openRecipe) }
-                composable("shopping") { ShoppingScreen(onBack = { nav.popBackStack() }) }
+                composable("shopping") {
+                    ShoppingScreen(onBack = { nav.popBackStack() }, onNearbyShops = { nav.navigate("nearby?mode=shop") })
+                }
+                composable(
+                    "nearby?mode={mode}&dish={dish}",
+                    arguments = listOf(
+                        navArgument("mode") { type = NavType.StringType; defaultValue = "food" },
+                        navArgument("dish") { type = NavType.StringType; defaultValue = "" },
+                    ),
+                ) { NearbyScreen(onBack = { nav.popBackStack() }) }
                 composable("expiry") { ExpiryScreen(onBack = { nav.popBackStack() }, onFindRecipes = findRecipes) }
                 composable("history") { HistoryScreen(onBack = { nav.popBackStack() }) }
                 composable("preferences") { PreferencesScreen(onBack = { nav.popBackStack() }) }

@@ -151,7 +151,12 @@ class RecipeVm(app: Application, handle: SavedStateHandle) : BaseVm(app) {
 }
 
 @Composable
-fun RecipeScreen(onBack: () -> Unit, onCook: (key: String, servings: Int) -> Unit, vm: RecipeVm = viewModel()) {
+fun RecipeScreen(
+    onBack: () -> Unit,
+    onCook: (key: String, servings: Int) -> Unit,
+    onNearby: (dish: String) -> Unit,
+    vm: RecipeVm = viewModel(),
+) {
     CollectMessages(vm)
     OnResume { vm.load() }
     val state by vm.state.collectAsState()
@@ -162,13 +167,19 @@ fun RecipeScreen(onBack: () -> Unit, onCook: (key: String, servings: Int) -> Uni
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             ErrorState(current.message, vm::load)
         }
-        is Load.Ready -> Detail(current.value, vm, onBack, onCook)
+        is Load.Ready -> Detail(current.value, vm, onBack, onCook, onNearby)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Detail(recipe: RecipeDetail, vm: RecipeVm, onBack: () -> Unit, onCook: (key: String, servings: Int) -> Unit) {
+private fun Detail(
+    recipe: RecipeDetail,
+    vm: RecipeVm,
+    onBack: () -> Unit,
+    onCook: (key: String, servings: Int) -> Unit,
+    onNearby: (dish: String) -> Unit,
+) {
     val baseServings = recipe.servings?.takeIf { it > 0 }
     var servings by remember(recipe.key) { mutableIntStateOf(baseServings ?: 1) }
     val scale = if (baseServings != null) servings.toDouble() / baseServings else 1.0
@@ -229,6 +240,7 @@ private fun Detail(recipe: RecipeDetail, vm: RecipeVm, onBack: () -> Unit, onCoo
                     if (hasUnavailable) {
                         SelectChip(stringResource(R.string.find_substitutes), false) { vm.loadSubstitutions(recipe) }
                     }
+                    SelectChip(stringResource(R.string.nearby_lazy_cook), false) { onNearby(recipe.title) }
                 }
 
                 Section(stringResource(R.string.ingredients)) {

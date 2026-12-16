@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -124,7 +125,7 @@ class ShoppingVm(app: Application) : BaseVm(app) {
 }
 
 @Composable
-fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingVm = viewModel()) {
+fun ShoppingScreen(onBack: () -> Unit, onNearbyShops: () -> Unit, vm: ShoppingVm = viewModel()) {
     CollectMessages(vm)
     OnResume { vm.load() }
     val state by vm.state.collectAsState()
@@ -157,6 +158,9 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingVm = viewModel()) {
                     }) {
                         Icon(Icons.Filled.Share, shareTitle)
                     }
+                }
+                IconButton(onClick = onNearbyShops) {
+                    Icon(Icons.Filled.Storefront, stringResource(R.string.nearby_shops))
                 }
                 IconButton(onClick = { creatingList = true }) {
                     Icon(Icons.Filled.PlaylistAdd, stringResource(R.string.new_list))

@@ -19,6 +19,7 @@ camerax = "1.5.2"
 datastore = "1.1.7"
 work = "2.11.0"
 glance = "1.1.1"
+osmdroid = "6.1.20"
 credentials = "1.5.0"
 exifinterface = "1.4.1"
 googleId = "1.1.1"
@@ -58,6 +59,7 @@ androidx-datastore = { group = "androidx.datastore", name = "datastore-preferenc
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
+osmdroid = { group = "org.osmdroid", name = "osmdroid-android", version.ref = "osmdroid" }
 androidx-work = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-credentials-play = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
