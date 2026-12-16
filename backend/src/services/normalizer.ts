@@ -1,4 +1,4 @@
-import { CATALOG, DISH_WORDS } from '../data/catalog';
+import { CATALOG, DISH_WORDS, VARIANT_GROUPS } from '../data/catalog';
 import { cache } from '../lib/cache';
 import { closestMatch } from '../lib/fuzzy';
 import { logger } from '../lib/logger';
@@ -22,6 +22,25 @@ export const lookupCatalogFuzzy = (name: string) => {
   const cleaned = clean(name);
   return aliasMap.get(cleaned) ?? closestMatch(cleaned, aliasMap);
 };
+
+const catalogByEnglish = new Map(CATALOG.map((entry) => [entry[0], entry] as const));
+
+/** The catalog entry for an English catalog name. */
+export const catalogEntry = (nameEn: string) => catalogByEnglish.get(nameEn);
+
+/**
+ * Indonesian names of the look-alikes of a scanned item, the item itself first, or an empty
+ * list when it has none. [name] and [nameId] are what the scan called it.
+ */
+export function scanVariants(name: string, nameId?: string | null): string[] {
+  const english = lookupCatalog(name) ?? (nameId ? lookupCatalog(nameId) : undefined) ?? lookupCatalogFuzzy(name);
+  if (!english) return [];
+  const group = VARIANT_GROUPS.find((g) => g.includes(english));
+  if (!group) return [];
+  return [english, ...group.filter((g) => g !== english)]
+    .map((g) => catalogByEnglish.get(g)?.[1])
+    .filter((n): n is string => !!n);
+}
 
 /**
  * Maps ingredient names to the English names recipe APIs expect: the local

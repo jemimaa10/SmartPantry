@@ -23,6 +23,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,7 +43,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +67,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -81,8 +85,11 @@ import com.example.mts.ui.common.BaseVm
 import com.example.mts.ui.common.CollectMessages
 import com.example.mts.ui.common.LoadingState
 import com.example.mts.ui.common.MatchPill
+import com.example.mts.ui.common.Pill
 import com.example.mts.ui.common.SoftCard
 import com.example.mts.ui.common.prepareImage
+import com.example.mts.ui.theme.Honey
+import com.example.mts.ui.theme.HoneySoft
 import com.example.mts.ui.theme.Leaf
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -95,9 +102,24 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
-data class ReviewItem(val name: String, val confidence: Double?, val quantity: Double?, val unit: String?)
+data class ReviewItem(
+    val name: String,
+    val confidence: Double?,
+    val quantity: Double?,
+    val unit: String?,
+    /** Varieties it might be instead, offered as one-tap corrections (see the backend's VARIANT_GROUPS). */
+    val alternatives: List<String> = emptyList(),
+    /** The user has looked at it: typed a name or picked a variety. */
+    val checked: Boolean = false,
+) {
+    /** The scan was unsure and the user has not looked yet. */
+    val needsCheck: Boolean get() = !checked && confidence != null && confidence < UNSURE_BELOW
+}
 
-private fun ScannedIngredient.toReview() = ReviewItem(name_id ?: name, confidence, quantity, unit)
+/** Below this confidence a scanned item is flagged for a second look. */
+const val UNSURE_BELOW = 0.7
+
+private fun ScannedIngredient.toReview() = ReviewItem(name_id ?: name, confidence, quantity, unit, alternatives)
 
 sealed interface ScanStage {
     data object Capture : ScanStage
@@ -142,7 +164,7 @@ class ScanVm(app: Application) : BaseVm(app) {
     }
 
     fun rename(index: Int, name: String) {
-        items.value = items.value.toMutableList().also { it[index] = it[index].copy(name = name) }
+        items.value = items.value.toMutableList().also { it[index] = it[index].copy(name = name, checked = true) }
     }
 
     fun remove(index: Int) {
@@ -190,7 +212,15 @@ fun ScanScreen(onBack: () -> Unit, onDone: () -> Unit, onFindRecipes: (List<Stri
                 )
                 ScanStage.Analyzing -> LoadingState(label = stringResource(R.string.scan_analyzing))
                 ScanStage.Saving -> LoadingState(label = stringResource(R.string.saving))
-                is ScanStage.Review -> ReviewStep(current.notice, items, vm)
+                is ScanStage.Review -> ReviewStep(
+                    notice = current.notice,
+                    items = items,
+                    onRename = vm::rename,
+                    onRemove = vm::remove,
+                    onAdd = vm::add,
+                    onRestart = vm::restart,
+                    onSave = vm::save,
+                )
                 ScanStage.Saved -> SavedStep(
                     onFindRecipes = { onFindRecipes(items.map { it.name }) },
                     onScanAgain = vm::restart,
@@ -315,7 +345,15 @@ private fun CameraPreview(capture: ImageCapture) {
 }
 
 @Composable
-private fun ReviewStep(notice: String?, items: List<ReviewItem>, vm: ScanVm) {
+internal fun ReviewStep(
+    notice: String?,
+    items: List<ReviewItem>,
+    onRename: (index: Int, name: String) -> Unit,
+    onRemove: (index: Int) -> Unit,
+    onAdd: (name: String) -> Unit,
+    onRestart: () -> Unit,
+    onSave: () -> Unit,
+) {
     var newName by remember { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize()) {
@@ -334,17 +372,41 @@ private fun ReviewStep(notice: String?, items: List<ReviewItem>, vm: ScanVm) {
             }
             itemsIndexed(items) { index, item ->
                 SoftCard(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            item.name,
-                            { vm.rename(index, it) },
-                            Modifier.weight(1f),
-                            singleLine = true,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        item.confidence?.let { MatchPill((it * 100).roundToInt()) }
-                        IconButton(onClick = { vm.remove(index) }) {
-                            Icon(Icons.Filled.Close, stringResource(R.string.remove))
+                    Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                item.name,
+                                { onRename(index, it) },
+                                Modifier.weight(1f).testTag("scan-name-$index"),
+                                singleLine = true,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            if (item.needsCheck) {
+                                Pill(stringResource(R.string.scan_check_again), HoneySoft, Honey, icon = Icons.Filled.WarningAmber)
+                            } else {
+                                item.confidence?.let { MatchPill((it * 100).roundToInt()) }
+                            }
+                            IconButton(onClick = { onRemove(index) }) {
+                                Icon(Icons.Filled.Close, stringResource(R.string.remove))
+                            }
+                        }
+                        // Look-alikes, e.g. a chicken egg might be a duck, salted or quail egg.
+                        if (item.alternatives.size > 1) {
+                            Text(
+                                stringResource(R.string.scan_which_kind),
+                                Modifier.padding(top = 8.dp, bottom = 2.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                item.alternatives.forEach { kind ->
+                                    FilterChip(
+                                        selected = kind.equals(item.name.trim(), ignoreCase = true),
+                                        onClick = { onRename(index, kind) },
+                                        label = { Text(kind) },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -360,7 +422,7 @@ private fun ReviewStep(notice: String?, items: List<ReviewItem>, vm: ScanVm) {
                         IconButton(
                             enabled = newName.isNotBlank(),
                             onClick = {
-                                vm.add(newName)
+                                onAdd(newName)
                                 newName = ""
                             },
                         ) { Icon(Icons.Filled.Add, stringResource(R.string.add)) }
@@ -369,9 +431,9 @@ private fun ReviewStep(notice: String?, items: List<ReviewItem>, vm: ScanVm) {
             }
         }
         Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(vm::restart, Modifier.weight(1f).height(52.dp)) { Text(stringResource(R.string.scan_again)) }
+            OutlinedButton(onRestart, Modifier.weight(1f).height(52.dp)) { Text(stringResource(R.string.scan_again)) }
             Button(
-                vm::save,
+                onSave,
                 Modifier.weight(1f).height(52.dp),
                 enabled = items.any { it.name.isNotBlank() },
             ) { Text(stringResource(R.string.save_to_pantry)) }

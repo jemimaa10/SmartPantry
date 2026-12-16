@@ -17,6 +17,9 @@ type CatalogEntry = [nameEn: string, nameId: string, category: CategorySlug, uni
 
 export const CATALOG: CatalogEntry[] = [
   ['egg', 'Telur', 'dairy-eggs', 'butir', ['telur ayam', 'eggs']],
+  ['duck egg', 'Telur Bebek', 'dairy-eggs', 'butir'],
+  ['salted egg', 'Telur Asin', 'dairy-eggs', 'butir', ['telur bebek asin', 'salted duck egg']],
+  ['quail egg', 'Telur Puyuh', 'dairy-eggs', 'butir'],
   ['milk', 'Susu', 'dairy-eggs', 'ml', ['susu cair', 'susu sapi']],
   ['butter', 'Mentega', 'dairy-eggs', 'gram', ['margarin', 'margarine']],
   ['cheese', 'Keju', 'dairy-eggs', 'gram', ['keju cheddar']],
@@ -80,6 +83,7 @@ export const CATALOG: CatalogEntry[] = [
 
   ['chili', 'Cabai', 'spices', 'buah', ['cabe', 'chilli', 'cabai merah', 'cabe merah']],
   ['bird eye chili', 'Cabai Rawit', 'spices', 'buah', ['cabe rawit']],
+  ['green chili', 'Cabai Hijau', 'spices', 'buah', ['cabe hijau']],
   ['ginger', 'Jahe', 'spices', 'ruas'],
   ['galangal', 'Lengkuas', 'spices', 'ruas', ['laos']],
   ['turmeric', 'Kunyit', 'spices', 'ruas'],
@@ -103,8 +107,11 @@ export const CATALOG: CatalogEntry[] = [
   ['celery', 'Seledri', 'spices', 'batang', ['daun seledri']],
 
   ['rice', 'Beras', 'grains', 'gram', ['nasi', 'nasi putih']],
+  ['brown rice', 'Beras Merah', 'grains', 'gram'],
+  ['glutinous rice', 'Beras Ketan', 'grains', 'gram', ['ketan', 'sticky rice']],
   ['noodle', 'Mi', 'grains', 'gram', ['mie', 'mi telur']],
   ['rice vermicelli', 'Bihun', 'grains', 'gram'],
+  ['glass noodle', 'Soun', 'grains', 'gram', ['sohun']],
   ['pasta', 'Pasta', 'grains', 'gram', ['spageti', 'spaghetti']],
   ['bread', 'Roti', 'grains', 'lembar', ['roti tawar']],
   ['flour', 'Tepung Terigu', 'grains', 'gram', ['terigu', 'tepung']],
@@ -137,6 +144,32 @@ export const CATALOG: CatalogEntry[] = [
   ['honey', 'Madu', 'sauces', 'sdm'],
 
   ['water', 'Air', 'other', 'ml'],
+];
+
+/**
+ * Ingredients that look alike in a photo, or that a scan cannot tell apart (a duck egg and a
+ * salted egg share the same pale shell). After a scan, the others in an item's group are
+ * offered as one-tap corrections. Names are catalog English names.
+ */
+export const VARIANT_GROUPS: string[][] = [
+  ['egg', 'duck egg', 'salted egg', 'quail egg'],
+  ['chili', 'bird eye chili', 'green chili', 'bell pepper'],
+  ['shallot', 'onion', 'garlic'],
+  ['rice', 'brown rice', 'glutinous rice'],
+  ['sugar', 'palm sugar', 'salt'],
+  ['sweet soy sauce', 'soy sauce', 'oyster sauce', 'fish sauce'],
+  ['chili sauce', 'tomato sauce'],
+  ['noodle', 'rice vermicelli', 'glass noodle', 'pasta'],
+  ['flour', 'rice flour', 'tapioca flour', 'cornstarch'],
+  ['chicken', 'chicken breast', 'chicken thigh'],
+  ['beef', 'ground beef', 'lamb'],
+  ['fish', 'mackerel', 'tilapia', 'catfish', 'tuna', 'salmon'],
+  ['lime', 'calamansi', 'lemon'],
+  ['cabbage', 'napa cabbage', 'mustard greens', 'bok choy'],
+  ['spinach', 'water spinach'],
+  ['potato', 'sweet potato', 'cassava'],
+  ['milk', 'coconut milk'],
+  ['cooking oil', 'olive oil', 'sesame oil'],
 ];
 
 export const ingredientSearchText = (nameEn: string, nameId: string, aliases: string[] = []) =>

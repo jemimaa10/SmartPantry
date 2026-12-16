@@ -3,7 +3,8 @@ import { addDays, parseDate, today, weekStartOf } from '../src/lib/dates';
 import { closestMatch, editDistance, matchesQuery } from '../src/lib/fuzzy';
 import { expiryStatus } from '../src/modules/pantry';
 import { computeMatch, dedupeKey, ingredientsMatch, isOptionalIngredient } from '../src/services/matching';
-import { lookupCatalog, lookupCatalogFuzzy, normalizeIngredients, translateQuery } from '../src/services/normalizer';
+import { CATALOG, VARIANT_GROUPS } from '../src/data/catalog';
+import { lookupCatalog, lookupCatalogFuzzy, normalizeIngredients, scanVariants, translateQuery } from '../src/services/normalizer';
 import { mergeAndRank } from '../src/services/orchestrator';
 import { timerFromText, type RecipeData, type RecipeIngredientData } from '../src/services/recipeTypes';
 import { parseMeasure } from '../src/services/themealdb';
@@ -224,5 +225,23 @@ describe('dates', () => {
     expect(expiryStatus(now, 3, now)).toBe('EXPIRING_TODAY');
     expect(expiryStatus(addDays(now, 3), 3, now)).toBe('EXPIRING_SOON');
     expect(expiryStatus(addDays(now, 4), 3, now)).toBe('FRESH');
+  });
+});
+
+describe('scan variants', () => {
+  it('only groups names that are in the catalog, each in one group', () => {
+    const names = new Set(CATALOG.map(([nameEn]) => nameEn));
+    const grouped = VARIANT_GROUPS.flat();
+    expect(grouped.filter((n) => !names.has(n))).toEqual([]);
+    expect(new Set(grouped).size).toBe(grouped.length);
+  });
+
+  it('offers the look-alikes of a scanned item, the item itself first', () => {
+    expect(scanVariants('Egg', 'Telur')).toEqual(['Telur', 'Telur Bebek', 'Telur Asin', 'Telur Puyuh']);
+    expect(scanVariants('salted egg')).toEqual(['Telur Asin', 'Telur', 'Telur Bebek', 'Telur Puyuh']);
+    // The Indonesian name is used when the English one is not in the catalog.
+    expect(scanVariants('Red chilli pepper', 'Cabai Rawit')[0]).toBe('Cabai Rawit');
+    expect(scanVariants('Tofu', 'Tahu')).toEqual([]);
+    expect(scanVariants('Dragon fruit', null)).toEqual([]);
   });
 });

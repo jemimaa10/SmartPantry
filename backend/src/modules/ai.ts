@@ -10,7 +10,7 @@ import { imageUpload, sniffImageMime } from '../middleware/upload';
 import { parseBody } from '../middleware/validate';
 import { generateRecipes, scanIngredients, suggestSubstitutions, type GeneratedRecipe } from '../services/gemini';
 import { computeMatch } from '../services/matching';
-import { normalizeIngredients } from '../services/normalizer';
+import { normalizeIngredients, scanVariants } from '../services/normalizer';
 import { toRecipeData, saveRecipe } from '../services/recipeStore';
 import { timerFromText, type RecipeData } from '../services/recipeTypes';
 import { pantrySnapshot } from './pantry';
@@ -26,7 +26,10 @@ aiRouter.post('/scan-ingredients', imageUpload, async (req, res) => {
   const mimeType = sniffImageMime(req.file.buffer);
 
   const result = await scanIngredients(req.file.buffer, mimeType);
-  const ingredients = result.ingredients.filter((i) => i.confidence >= MIN_CONFIDENCE);
+  // Look-alikes (a salted egg for a duck egg, garlic for shallot) come back as one-tap corrections.
+  const ingredients = result.ingredients
+    .filter((i) => i.confidence >= MIN_CONFIDENCE)
+    .map((i) => ({ ...i, alternatives: scanVariants(i.name, i.name_id) }));
 
   // Nothing here enters the pantry: the app must send the reviewed list to /api/pantry/bulk.
   await prisma.scanHistory.create({

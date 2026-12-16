@@ -437,8 +437,22 @@ describe('AI', () => {
       .attach('image', jpeg, { filename: 'a.jpg', contentType: 'image/jpeg' })
       .expect(200);
     expect(res.body.ingredients.map((i: { name: string }) => i.name)).toEqual(['Egg']);
+    // An egg could be a duck, salted or quail egg: the app offers those as one-tap corrections.
+    expect(res.body.ingredients[0].alternatives).toEqual(['Telur', 'Telur Bebek', 'Telur Asin', 'Telur Puyuh']);
     expect((await request(app).get('/api/pantry').set(headers)).body).toHaveLength(0);
     expect((await request(app).get('/api/history').set(headers)).body).toHaveLength(1);
+  });
+
+  it('saves a corrected variant as its catalog ingredient, even before a re-seed', async () => {
+    const { accessToken } = await registerUser();
+    const headers = authed(accessToken);
+    // Simulates a database seeded before salted eggs joined the catalog.
+    await prisma.ingredient.deleteMany({ where: { nameEn: 'salted egg', scope: 'global' } });
+    const added = await request(app).post('/api/pantry').set(headers).send({ name: 'Telur Asin', quantity: 6 }).expect(201);
+    expect(added.body.nameEn).toBe('salted egg');
+    expect(added.body.category.slug).toBe('dairy-eggs');
+    const shared = await prisma.ingredient.findFirst({ where: { nameEn: 'salted egg' } });
+    expect(shared?.scope).toBe('global');
   });
 
   it('explains blurry images', async () => {

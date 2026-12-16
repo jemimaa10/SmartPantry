@@ -9,7 +9,7 @@ import { currentUser, requireAuth } from '../middleware/auth';
 import { parseBody, parseQuery } from '../middleware/validate';
 import { convertUnit, roundQuantity } from '../lib/units';
 import { ingredientsMatch } from '../services/matching';
-import { normalizeIngredients } from '../services/normalizer';
+import { catalogEntry, normalizeIngredients } from '../services/normalizer';
 import { loadRecipe } from '../services/recipeStore';
 
 export const pantryRouter = Router();
@@ -84,6 +84,27 @@ async function resolveIngredient(userId: string, name: string, categorySlug?: st
     orderBy: { scope: 'asc' },
   });
   if (known) return known;
+
+  // A catalog entry the database has not been re-seeded with yet: add it as the shared one.
+  const entry = catalogEntry(english);
+  if (entry) {
+    const [nameEn, nameId, slug, defaultUnit, aliases = []] = entry;
+    const catalogCategory = await prisma.ingredientCategory.findUnique({ where: { slug } });
+    if (catalogCategory) {
+      const data = {
+        nameId,
+        aliases,
+        searchText: ingredientSearchText(nameEn, nameId, aliases),
+        defaultUnit,
+        categoryId: catalogCategory.id,
+      };
+      return prisma.ingredient.upsert({
+        where: { nameEn_scope: { nameEn, scope: 'global' } },
+        create: { nameEn, scope: 'global', ...data },
+        update: {},
+      });
+    }
+  }
 
   const category = await prisma.ingredientCategory.findUnique({ where: { slug: categorySlug ?? 'other' } });
   if (!category) throw new AppError(400, 'UNKNOWN_CATEGORY', 'Kategori tidak dikenal.');

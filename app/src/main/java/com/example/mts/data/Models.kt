@@ -118,6 +118,8 @@ data class ScannedIngredient(
     val confidence: Double = 0.0,
     val quantity: Double? = null,
     val unit: String? = null,
+    /** Indonesian names of look-alike varieties, this item's own first; empty when it has none. */
+    val alternatives: List<String> = emptyList(),
 )
 
 @Serializable
